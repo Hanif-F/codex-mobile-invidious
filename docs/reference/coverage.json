@@ -51,7 +51,7 @@
       "area": "Build configuration",
       "guide": "docs/DEVELOPMENT.md",
       "description": "App ID/version/SDK, signing/build variants, release/benchmark R8 and resource shrinking, Java target and runtime/test dependencies. Pins MockWebServer for JVM and Android tests.",
-      "sha256": "ac6ca9208e8cef43f80eb16f8c20cceab5f9bd02cf9ac6b6c1b031f3b229e99b"
+      "sha256": "3e1273dcf98f2cbe29fda234f74697e6933cd88f83ed7737bbe40bb566ff2a36"
     },
     "android/app/proguard-rules.pro": {
       "area": "Build configuration",
