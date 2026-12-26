@@ -313,6 +313,18 @@ class ClipsSmokeTest {
         assertFalse((0 until fixture().getJSONArray("clips").length()).any { fixture().getJSONArray("clips").getJSONObject(it).getString("clipId") == clip.id })
         assertTrue(fixture().getJSONArray("storyboardRequests").let { reads -> (0 until reads.length()).all { !reads.getJSONObject(it).getBoolean("authorized") } })
     }
+    @Test fun metadataWithoutStreamsDisablesClipPreviewUntilSourceReturns() {
+        incoming("/watch?v=testvideo01&t=30&autoplay=1"); ready()
+        ui { vm.openClipEditor() }
+        until { vm.clipEditor.value.open && !vm.clipEditor.value.loadingFrames }
+        val details = vm.clipEditor.value.details!!
+        ui { vm.clipEditor.value = vm.clipEditor.value.copy(details = details.copy(dash = "", hls = "", fallback = "")) }
+        compose.onNodeWithTag("clip-preview-toggle").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("No playable stream is available. This instance may require Companion for Android playback.").assertExists()
+        ui { vm.clipEditor.value = vm.clipEditor.value.copy(details = details) }
+        compose.onNodeWithTag("clip-preview-toggle").assertIsEnabled()
+    }
+
     @Test fun editorAndClipSurviveRecreationWithoutReplayingAnIncomingLink() {
         incoming("/watch?v=testvideo01&t=40&autoplay=0"); ready()
         ui { vm.openClipEditor(); vm.clipTitle("Draft survives"); vm.clipTimes(12300, 42700) }

@@ -1,5 +1,33 @@
 # Focused implementation verification
 
+
+## Invidious compatibility — 26 December 2026
+
+Android handles metadata-only videos, refused instance manifests, missing clip
+preview streams and unavailable download catalogs. The expanded watch title
+supports hashtags, and shared settings cover DeArrow replacement confirmation
+and uncertain channel spoiler saves. The sibling Invidious server exposes
+conditional identity imports and rejects error-only records when resolving
+playback position eligibility.
+
+- From `android/`,
+  `JAVA_HOME=/opt/android-studio/jbr ./gradlew --offline -Pkotlin.incremental=false :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin --console=plain`
+  passed **509 JVM tests**, including five new compatibility cases, with no
+  skips. Debug lint reported **0 errors and 18 existing warnings**.
+  Instrumentation compilation passed. Reports are under
+  `android/app/build/reports/`.
+- `python3 -m unittest scripts.tests.test_video_metadata_fixture` passed both
+  compatibility fixture tests. `python3 scripts/check-documentation.py` passed.
+- In the sibling server checkout, `crystal spec` passed 329 Spectator examples
+  and 141 Crystal examples. `crystal build --no-codegen -Dskip_videojs_download src/invidious.cr`
+  passed. The full `crystal run tests/database/accounts.cr` harness passed
+  against an empty disposable PostgreSQL 16 database named
+  `invidious_accounts_test`, including the native/web identity revision,
+  error-only playback metadata and missing-Companion security regressions.
+- Device execution is pending. ADB reported no connected devices during
+  verification, so focused playback, clip, download, title, identity and spoiler
+  runtime tests have only been compiled. No production rollout was verified.
+
 ## Scroll after library deletion — 26 November 2026
 
 History and owned playlists keep their loaded pages and scroll position after an

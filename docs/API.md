@@ -195,7 +195,7 @@ not imply Android upload notifications are implemented.
 | GET `/api/v1/videos/:id/download?key=…` | Origin-bound catalog URL; DownloadManager for credential-free transfers, foreground OkHttp transfer for credentialed requests. |
 | GET `/api/v1/sponsorblock/:id` | Public segments with id/category/start/end seconds. |
 | GET `/api/v1/dearrow/:id` | Public optional title. |
-| GET/PUT `/api/v1/auth/dearrow/identity` | Read readiness/configuration; import or clear `{privateId}`. |
+| GET/PUT `/api/v1/auth/dearrow/identity` | Read readiness/configuration and optional revision via `?revision=true`; import `{privateId, revision, confirmed}` with explicit confirmation for replacement. Older servers use `{privateId}`. |
 | GET `/api/v1/auth/dearrow/:id/submissions` | Ranked title proposals with original/votes/locked/UUID. |
 | POST `/api/v1/auth/dearrow/:id` | Submit/vote fields constructed by contribution action; no automatic mutation retry. |
 | GET `/api/v1/ai/status` | Public list availability/staleness/count/version status. |

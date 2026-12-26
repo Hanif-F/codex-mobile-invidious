@@ -107,6 +107,23 @@ relevant account-profile/settings cases and streamed playback/access-recovery
 regressions when changing their shared integration. Activity/store recreation is
 not force-stop acceptance; no persistent background scheduler is used.
 
+## Invidious compatibility
+
+`InvidiousCompatibilityTest` covers missing stream URLs, URL selection,
+caption-only catalogs, Unicode title hashtags, age-restricted search errors and
+revision-aware DeArrow requests. The stream fixture can return metadata without
+native media URLs using `/test/stream` with `type=none`.
+`AppSmokeTest#missingNativeStreamsShowActionableErrorAndRetryWhenCompanionReturns`
+exercises retry after the missing-stream response. The same class covers a
+refused instance DASH manifest and title hashtag navigation.
+`ClipsSmokeTest#metadataWithoutStreamsDisablesClipPreviewUntilSourceReturns`
+checks the preview controls, and
+`DownloadsSmokeTest#missingNativeDownloadTracksDisableConfirmation` checks the
+unavailable download catalog.
+`ChannelSpoilersSmokeTest#committedSpoilerSaveWithLostResponseIsReconciledWithoutRepeatingWrite`
+checks a committed rule followed by an HTTP error. The DeArrow contribution
+journey also checks cancellation and confirmation of an identity replacement.
+
 ## Video metadata failures
 
 `NetworkReliabilityTest` covers empty, whitespace, malformed and non-object video

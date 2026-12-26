@@ -185,6 +185,11 @@ class DeArrowSmokeTest {
         captureWatchScreenshot("identity-import-before-submit")
         compose.onNodeWithText("Import private user ID").assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText("Import private user ID").performClick()
+        compose.onNodeWithText("Replace contribution identity?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        assertTrue(compose.onNodeWithTag("dearrow-private-id").fetchSemanticsNode().config[SemanticsProperties.EditableText].text.isNotEmpty())
+        compose.onNodeWithText("Import private user ID").performClick()
+        compose.onNodeWithText("Replace identity").performClick()
         try { until { activity.model.dearrowIdentity.value?.configured == true && compose.onNodeWithTag("dearrow-private-id").fetchSemanticsNode().config[SemanticsProperties.EditableText].text.isEmpty() } }
         catch (failure: Throwable) {captureWatchScreenshot("identity-import-failure");throw failure}
         assertEquals("",compose.onNodeWithTag("dearrow-private-id").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)

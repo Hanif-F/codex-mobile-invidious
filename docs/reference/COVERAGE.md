@@ -8,11 +8,11 @@ The current guides describe Mobivious **0.13.9** (version code **39**). This rep
 
 | Maintained files | Count |
 | --- | ---: |
-| Main application Kotlin | 124 |
-| JVM test Kotlin | 49 |
+| Main application Kotlin | 126 |
+| JVM test Kotlin | 50 |
 | Android device test/support Kotlin | 83 |
 | Build, benchmark, resources, scripts, deployment and repository support | 58 |
-| **Total** | **314** |
+| **Total** | **317** |
 
 Every maintained file has a reviewed SHA-256 fingerprint, responsibility and owning guide in `coverage.json`. The source map indexes implementations; the test catalog lists every declared JVM/device test and explicit Ignore.
 

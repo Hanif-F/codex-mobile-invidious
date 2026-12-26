@@ -247,6 +247,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val channelSpoilers = app.channelSpoilers
     val spoilerNavigation = MutableStateFlow(0L)
     val spoilerSettingsError = MutableStateFlow<String?>(null)
+    val spoilerRecoveryPending = MutableStateFlow(false)
+    private var spoilerRecoveryContext: ApiContext? = null
     fun openChannelSpoilers(id: String = "") { spoilerSettingsChannel.value = id }
     internal fun requestChannelSpoiler(id: String, rule: ChannelSpoilerRule, days: String, debounce: Boolean = false) {
         val context = api.context(); preferenceSaves.bind(context)
@@ -341,6 +343,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val baseline=JSONObject(edit.confirmed)
                 baseline.keys().forEach { put(it,baseline.get(it)) }
             }), edit.context)
+        } else if (edit.key.startsWith("channel_spoiler_settings.") && edit.context.account != null) {
+            saveSharedSpoiler(edit.context, edit.key.substringAfter('.'), patch)
         } else savePreferences(before.merge(patch), before, edit.context)
     }).also { it.bind(api.context()) }
     internal fun preferenceValues(): AccountPreferences = preferenceSaves.edits.value.values.fold(preferences.value) { value, edit ->
@@ -622,7 +626,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             trendingCategory.value = store.trendingCategory(api.context())
             cancelAccumulatedSeek(false)
             sponsorSettingsChannel.value = null
-            spoilerSettingsChannel.value = null; spoilerSettingsError.value = null
+            spoilerSettingsChannel.value = null; spoilerSettingsError.value = null; spoilerRecoveryPending.value = false; spoilerRecoveryContext = null
             sponsorBlock.value = SponsorBlockPlayback()
             preferenceGeneration++; identityGeneration++
             dearrowTitles.clear(); contributionJob?.cancel(); dearrowContribution.value = DeArrowContributionState()
@@ -743,7 +747,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     val refreshCurrent = currentBrowseAffected(preferences.value, value)
                     invalidateSavedTabs(preferences.value, value)
                     preferencesContext = context; preferences.value = value; channelSpoilers.configure(value, context)
-                    spoilerSettingsError.value = null; syncSponsorSettings(); syncHistorySettings(); refreshWatched()
+                    spoilerSettingsError.value = null; spoilerRecoveryContext = null; syncSponsorSettings(); syncHistorySettings(); refreshWatched()
                     val applyHome = !preserveBrowse && homeAppliedContext != context && navigationRevision == navigationAtRequest && route != "sign-in" && signInReturn == null
                     homeAppliedContext = context
                     if (applyHome) openDefaultHome()
@@ -1877,6 +1881,43 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun logout() = action { accountOperation { val context = api.context(); try { api.logout() } finally { clearAccount(context) } } }
     fun switchServer(value: String) { dismissRss(); pendingPlaylistSubscription = null; sponsorSettingsChannel.value = null; val address = InvidiousApi.normalizeServer(value, net.wingress.mobivious.BuildConfig.ALLOW_FIXTURE_HTTP); if (address == store.server) return; pendingClipEditor = null; clipJob?.cancel(); clipEditorJob?.cancel(); clipDeleteJob?.cancel(); clipEditor.value = ClipEditorState(); dismissClipResolution(); clearNavigationReturns(); postCommentController.bind(null); closePlayer(); saveSheet.value = PlaylistSaveState(); blockUndo.value = null; store.save(null); app.cache.clear(); dearrowTitles.clear(); dearrowIdentity.value = null; dearrowIdentityError.value = null; store.server = address; subscriptionsController.reset(); subscriptionChannelParent = false; subscriptionFeedSearch = SearchInput(); searchVisibility.value = store.searchVisibility(api.context()); preferences.value = store.guestPreferences(); homeAppliedContext = null; openDefaultHome() }
+    private suspend fun saveSharedSpoiler(context: ApiContext, channel: String, patch: JSONObject) = preferenceWrites.withLock {
+        if (api.context() != context) throw CancellationException("Account or instance changed")
+        suspend fun reconcile(): AccountPreferences {
+            spoilerRecoveryContext = context
+            spoilerRecoveryPending.value = true
+            try {
+                val saved = api.preferences(context)
+                if (api.context() != context) throw CancellationException("Account or instance changed")
+                publishSavedPreferences(saved, context)
+                spoilerRecoveryContext = null
+                spoilerSettingsError.value = null
+                return saved
+            } finally {
+                if (api.context() == context) spoilerRecoveryPending.value = false
+            }
+        }
+        fun matches(saved: AccountPreferences): Boolean {
+            val requested = saved.merge(patch).channelSpoilers[channel]?.json(false)?.toString()
+            return requested == saved.channelSpoilers[channel]?.json(false)?.toString()
+        }
+        if (spoilerRecoveryContext == context && matches(reconcile())) return@withLock
+        preferenceGeneration++
+        val saved = try { api.preferences(patch, context) }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            val actual = try { reconcile() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) {
+                spoilerSettingsError.value = "Could not confirm the saved channel settings. Retry loading before editing."
+                throw ApiException(503, spoilerSettingsError.value!!)
+            }
+            if (!matches(actual)) throw e
+            return@withLock
+        }
+        publishSavedPreferences(saved, context)
+    }
+
     suspend fun savePreferences(value: AccountPreferences, before: AccountPreferences, context: ApiContext): Unit = preferenceWrites.withLock {
         if (api.context() != context) throw CancellationException("Account or instance changed")
         preferenceGeneration++
@@ -1889,6 +1930,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     throw ApiException(400, "This server needs the Mobivious settings API update before these shared settings can be saved.")
                 throw e
             } else preferences.value
+        publishSavedPreferences(saved, context)
+    }
+    private fun publishSavedPreferences(saved: AccountPreferences, context: ApiContext) {
         if (api.context() == context) {
             val previousConfirmed = preferences.value
             val refreshCurrent = currentBrowseAffected(previousConfirmed, saved)
@@ -1898,9 +1942,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (refreshCurrent) refresh()
         }
     }
-    suspend fun importDeArrowIdentity(privateId: String, context: ApiContext) {
+    suspend fun importDeArrowIdentity(privateId: String, context: ApiContext, expected: DeArrowIdentity, confirmed: Boolean) {
         require(DeArrowRules.validPrivateId(privateId)) { "Enter a private user ID of 30–256 letters, numbers, underscores or hyphens." }
-        api.importDeArrowIdentity(privateId.trim(), context)
+        try {
+            val latest = api.dearrowIdentity(context)
+            if (latest != expected) throw ApiException(409, "The contribution identity changed. Review the current status and try again.")
+            api.importDeArrowIdentity(privateId.trim(), context, expected, confirmed)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            if (api.context() == context) {
+                try { dearrowIdentity.value = api.dearrowIdentity(context); dearrowIdentityError.value = null }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { dearrowIdentity.value = null; dearrowIdentityError.value = "Could not refresh identity status. Reopen settings before trying again." }
+            }
+            throw e
+        }
         if (api.context() != context) return
         val identityVersion = ++identityGeneration
         message.value = "Private identity settings saved"

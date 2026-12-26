@@ -97,7 +97,7 @@
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
       "description": "App playback journeys including displayed HTTP/empty-metadata failure recovery with queue identity and autoplay/paused intent retained.",
-      "sha256": "5010bce2bbccd5af7a032891506c05e691c2cb4d17207b61f26284f9f83e7b92"
+      "sha256": "f381bbc23843b6d2b3df8c4ee0cac0634afe7c83b79c9df4dcdcc89510cb3004"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/AppThemePresentationTest.kt": {
       "area": "Android device tests",
@@ -163,7 +163,7 @@
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
       "description": "Emulator channel settings, masking, reveals, account failures, DeArrow, AI and offline acceptance.",
-      "sha256": "6348bac575ef4a01728fcede261ed417bdcd2cb4c67d5043dd43e54d5d67fac2"
+      "sha256": "f54f474f8ef8c1c2933cd6493d0e03f1cc9ae626d594837da8565ec164a53b1d"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/ChaptersPresentationTest.kt": {
       "area": "Android device tests",
@@ -187,7 +187,7 @@
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
       "description": "Clips Smoke declared scenarios; exact cases are enumerated in the test catalog.",
-      "sha256": "7113ca7436173504ef076a85816fc702d915c1e1a27393640f786906bd3a532b"
+      "sha256": "680544901f4001510a83815694caae81b2f55dcda7fb5a51b60d17849fbea8c7"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/CommentsPresentationTest.kt": {
       "area": "Android device tests",
@@ -223,7 +223,7 @@
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
       "description": "De Arrow Smoke declared scenarios; exact cases are enumerated in the test catalog.",
-      "sha256": "a3e39dbce48bdb81aeef2e36211cc3f235589039ba11c8879cf6b3db079b5c88"
+      "sha256": "2bef6d47867be0fa93515dd47c9e7fd8b3ef1b75a1a0a9a94377fd233509de61"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/DeviceProfileStorageTest.kt": {
       "area": "Android device tests",
@@ -253,7 +253,7 @@
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
       "description": "Downloads Smoke declared scenarios; exact cases are enumerated in the test catalog.",
-      "sha256": "3f3021f8980d4546b4a592cff4dffe78a1708b66e7f2a86e6b78ae8cfde6d965"
+      "sha256": "354141c9e848c89913a48d38da7ef2fecf27e363ec0ce5d64924678aa2cf378e"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/FeedRefreshJourneyTest.kt": {
       "area": "Android device tests",
@@ -661,7 +661,7 @@
       "area": "Data and domain",
       "guide": "docs/LIBRARY.md",
       "description": "Download catalog/selection/asset/record/status models and readiness rules.",
-      "sha256": "ddbd0076be33479ca74be340746bdb0ccbef583c71bd64e232c41f445550d1c4"
+      "sha256": "236e41100d09926a1602cec504187f9c5e8a04bb00c4546fa9f84e815dc7c091"
     },
     "android/app/src/main/java/net/wingress/mobivious/data/History.kt": {
       "area": "Data and domain",
@@ -679,7 +679,7 @@
       "area": "Data and domain",
       "guide": "docs/API.md",
       "description": "Complete instance HTTP client, auth/error/cache semantics, actionable invalid video JSON errors and consumed API endpoint methods.",
-      "sha256": "93a9e9a88c78c13206e5a9102dc70b8c57cdda64346efc1fff9a748761fd64b3"
+      "sha256": "bb750f3705d99477bfaa3d855be4ddd61052c6ee6dcd01d32d8e0d7d94303532"
     },
     "android/app/src/main/java/net/wingress/mobivious/data/LiveChat.kt": {
       "area": "Data and domain",
@@ -691,7 +691,7 @@
       "area": "Data and domain",
       "guide": "docs/API.md",
       "description": "API/domain models and parsers, source queue pages, library action state, stream/caption metadata and validated video links; integrates channel title/thumbnail rules.",
-      "sha256": "33759a1dc908bd705efaea75fb1dca9e08ff57918c13ba334d5f80a39cba7cec"
+      "sha256": "462e001251bd2936fc0cb694d1ce97dd825190e1d871067dee5f1cbf8d80ea0a"
     },
     "android/app/src/main/java/net/wingress/mobivious/data/OriginalTitlePreferences.kt": {
       "area": "Data and domain",
@@ -793,13 +793,13 @@
       "area": "Playback",
       "guide": "docs/PLAYBACK.md",
       "description": "ExoPlayer/MediaSession lifetime, trusted commands, history/progress ownership, Music checkpoint suppression, SponsorBlock and PiP transport actions. Integrates session playback statistics.",
-      "sha256": "c6ad88b4e1397a789824b8b5eb34c730c58ff79c3852d29cfff9f37966b2705f"
+      "sha256": "12ec8ca3bcb84b95d063ad4a8a121197d0d362475f4df0a7844c70b5c549272a"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/QueueCoordinator.kt": {
       "area": "Playback",
       "guide": "docs/PLAYBACK.md",
       "description": "Service-owned lazy resolution, source pagination and deletion, occurrence transitions, tracks, bounds, offline media, Music resume policy, clips and successor behavior. Integrates channel title and thumbnail rules.",
-      "sha256": "7cb4db3d8252fc403826a0cc1042878abef767e10d1632b304d3b2b9641ec804"
+      "sha256": "6cd44360838057dca4b092ec74f16a9fd13f6714b0f606e94490922fdfd0df3d"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/QueueSessionPlayer.kt": {
       "area": "Playback",
@@ -901,7 +901,7 @@
       "area": "Compose UI",
       "guide": "docs/ARCHITECTURE.md",
       "description": "App-facing StateFlows, navigation snapshots, retained library reloads after deletion, account actions, preference writes and MediaController coordination. Integrates session playback statistics.",
-      "sha256": "4a91cd76ea523a9a3416c356bada80d5606e9c1464cbc5afee29b0fec18a19f0"
+      "sha256": "a3de61f38a4bfe86d0c1397e6432aa9420d76c1966cd0bb40e178629d2b22be5"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/AppWindowLayout.kt": {
       "area": "Compose UI",
@@ -937,7 +937,7 @@
       "area": "Compose UI",
       "guide": "docs/SETTINGS.md",
       "description": "Configured-channel editor, sparse automatic saves, validation and retry/revert feedback.",
-      "sha256": "77c639e938b4fff16bc28a60d842fb28e1e236d525ab695e232df5e45037fbd8"
+      "sha256": "0279f21bf0019f7b898121dd24c72b24e288544703048d0570af0cfc775c4780"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/ChannelSpoilerUi.kt": {
       "area": "Compose UI",
@@ -961,7 +961,7 @@
       "area": "Compose UI",
       "guide": "docs/LIBRARY.md",
       "description": "Clip cards/details/share/delete, foreign-origin dialog, independent preview and draggable filmstrip editor.",
-      "sha256": "10bf98174c30788a0200d4c95781ded3f76a2f29942443b92c3a8845819eff26"
+      "sha256": "1c78f84f8ed41c11b008614afa5b49b48e8dac32b06eac14ad9762b306d159e3"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/CommentsUi.kt": {
       "area": "Compose UI",
@@ -979,7 +979,7 @@
       "area": "Compose UI",
       "guide": "docs/LIBRARY.md",
       "description": "Original/replacement title controls, private identity form and reviewed proposal/vote panel; integrates channel title/thumbnail rules.",
-      "sha256": "124efabc1b209607841fe782bcaafe5915778f7533c18e21cda8df91704c0fba"
+      "sha256": "315d0806ab20ceb987520aaa6f5d2a6e2aa9cf82e31424ef1cce6ffd3cff2e50"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/DiscoveryUi.kt": {
       "area": "Compose UI",
@@ -1027,7 +1027,7 @@
       "area": "Compose UI",
       "guide": "docs/ARCHITECTURE.md",
       "description": "Root Compose shell, stable keys for mutable library video rows, watch and settings panels, dialogs and navigation wiring.",
-      "sha256": "27d2fb73a7ba6e8a8cef424de54de1d0f9e6a32e0b13dfd127d4a395eb7ada38"
+      "sha256": "4ce9b476c21bd0745d6aea26c8ebeff8ea3f9f72aa6756e049cbab8fcd8459eb"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/PanelComponents.kt": {
       "area": "Compose UI",
@@ -1627,7 +1627,7 @@
       "area": "Scripts",
       "guide": "docs/TESTING.md",
       "description": "Threaded local API/media fixture with scenario tracing, Music metadata, verification barriers, large playlists and one-shot video or history failures.",
-      "sha256": "c1eec2452344c15ba4ca5beb862ea4820152ad8c1f80a0c38ac5b85843c3133a"
+      "sha256": "a2103df7960f4d33e575a4aafdaf7c6671dba1648a68e7993d760f342b2ca7f0"
     },
     "scripts/fixture_support.py": {
       "area": "Scripts",
@@ -1729,7 +1729,7 @@
       "area": "Playback",
       "guide": "docs/PLAYBACK.md",
       "description": "Bounded automatic buffer recovery, terminal error eligibility, stable-progress budget reset and sanitized diagnostics.",
-      "sha256": "22bf78a4ba980b8b07642a31a80243b0804091bbc38ef8d7d71d9d2ec534f04e"
+      "sha256": "ee6c3cec44b5a27d312eed12aabd0b1bf89a313fa39e73b7c5a7ace9032a56cf"
     },
     "android/app/src/test/java/net/wingress/mobivious/BufferRecoveryTest.kt": {
       "area": "JVM tests",
@@ -1861,7 +1861,7 @@
       "area": "Scripts",
       "guide": "docs/TESTING.md",
       "description": "Single-use empty video metadata response, recovery/reset and retained HTTP failure fixture contracts.",
-      "sha256": "67a96d9bf4c9332dc05cc35724bca8da7e507bd6fec4173c70bdec8cbe13f906"
+      "sha256": "72d8db3755c741e34c596711a5c40162f79759d53202de591f9b865faa2bb3ef"
     },
     "android/app/src/main/java/net/wingress/mobivious/data/CloudflareClearance.kt": {
       "area": "Data and domain",
@@ -1910,6 +1910,24 @@
       "guide": "docs/TESTING.md",
       "description": "Opt-in long download media, Music genre, playback read/write failure, recovery and reset fixture contracts.",
       "sha256": "485f2fb98aa6204cfbc04cdfaad8ebf1f52be760d66591f85ff955050e9793ed"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/data/PlaybackStreams.kt": {
+      "area": "Data and domain",
+      "guide": "docs/PLAYBACK.md",
+      "description": "Select usable native HLS, DASH and progressive URLs for playback and clip preview without guessing absent streams.",
+      "sha256": "a90d9c40d7ef556f6024bbc2dc2d03f5da2b7800212347e94a37de80f296cb04"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/data/TitleHashtags.kt": {
+      "area": "Data and domain",
+      "guide": "docs/UI.md",
+      "description": "Unicode title hashtag ranges following web boundaries for native watch navigation.",
+      "sha256": "f34477f1c63195a7c267da4d45e1eb82dc235f3532a5baacbc115eac5b79832c"
+    },
+    "android/app/src/test/java/net/wingress/mobivious/InvidiousCompatibilityTest.kt": {
+      "area": "JVM tests",
+      "guide": "docs/TESTING.md",
+      "description": "Metadata-only playback, download catalog, Unicode title hashtag, search error and revision-aware identity regressions.",
+      "sha256": "f69998f39b132f6c073d458366c948a3f26aa24e5cfb57abb2d8fe1d7da23f35"
     }
   },
   "reviewedSourceState": "Music playback and patch release updates; current acceptance evidence and limitations are recorded in VERIFICATION.md.",

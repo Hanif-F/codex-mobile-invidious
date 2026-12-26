@@ -374,6 +374,16 @@ Generated inventory of declared `@Test` methods. Names describe intended coverag
 - `supersededReadRetriesAreBoundedAcrossRepeatedCompletions`
 - `obsoleteDisabledDiscoveryCannotEraseAFreshPass`
 
+### InvidiousCompatibilityTest
+
+[Source](../../android/app/src/test/java/net/wingress/mobivious/InvidiousCompatibilityTest.kt) — Metadata-only playback, download catalog, Unicode title hashtag, search error and revision-aware identity regressions.
+
+- `metadataOnlyVideoAndInvalidUrlsCannotBecomeMediaRequests`
+- `captionOnlyAndEmptyCatalogsCannotStartDownloads`
+- `titleHashtagsFollowWebBoundariesAndUnicode`
+- `ageRestrictedSearchAndUnavailableVideoPreserveServerMessages`
+- `nativeRevisionAndExplicitConfirmationAreSentOnlyForSupportedServers`
+
 ### LiveChatTest
 
 [Source](../../android/app/src/test/java/net/wingress/mobivious/LiveChatTest.kt) — Live Chat declared scenarios; exact cases are enumerated in the test catalog.
@@ -837,6 +847,9 @@ Test support/helper file; no declared `@Test` methods.
 [Source](../../android/app/src/androidTest/java/net/wingress/mobivious/AppSmokeTest.kt) — App playback journeys including displayed HTTP/empty-metadata failure recovery with queue identity and autoplay/paused intent retained.
 
 - `failedInitialPlaybackRetryPreservesAutoplayAndPausedIntent`
+- `missingNativeStreamsShowActionableErrorAndRetryWhenCompanionReturns`
+- `refusedInstanceManifestOffersMetadataRetry`
+- `expandedTitleHashtagOpensNativeResults`
 - `repeatedRecommendationsRenderOnceAndKeepPlaybackUsable`
 - `unifiedControlsGesturesAndFullscreen`
 - `refreshPreservesPausedAndPlayingSettings`
@@ -961,6 +974,7 @@ Test support/helper file; no declared `@Test` methods.
 - `videoMenuGroupsActionsAndKeepsDisplaySettingsOnTheChannelPage`
 - `guestEditorValidationPersistenceAndThumbnailFirstTap`
 - `accountSparseSaveFailureRetryAndResetPreserveOtherRules`
+- `committedSpoilerSaveWithLostResponseIsReconciledWithoutRepeatingWrite`
 - `delayedDeArrowCyclesAndPlaybackNotificationStayMasked`
 - `timedRulesUseCachedUploadAgeAndRetainUnknownMisses`
 - `duplicateOccurrencesRevealIndependently`
@@ -1014,6 +1028,7 @@ Test support/helper file; no declared `@Test` methods.
 - `realDashHlsAndMp4UseIndependentBoundsAndNeverWriteSourceProgress`
 - `fullVideoContinuesAtTheSameSceneAndKeepsPlaybackChoices`
 - `createPreviewFailedPublishDraftAndDeletionCompleteTheFlow`
+- `metadataWithoutStreamsDisablesClipPreviewUntilSourceReturns`
 - `editorAndClipSurviveRecreationWithoutReplayingAnIncomingLink`
 - `notificationsClampToTheClipAndLegacyFailuresNeverOpenFullVideo`
 - `missingScopesAndUnavailableStoryboardsRemainActionable`
@@ -1194,6 +1209,7 @@ Explicit Ignore: "Emulator 37.2.12 host gfxstream TextureResize SIGSEGV during a
 - `offlinePlaybackUsesWatchMiniFullscreenPipAndBackgroundControls`
 - `failuresRetryWithoutRepeatingCompletedTracksAndDeleteIsIndependent`
 - `transfersSurviveRecreationCancellationAndProfileChanges`
+- `missingNativeDownloadTracksDisableConfirmation`
 - `restrictedDownloadsAndStaleDialogAreRejected`
 - `singleVideoAudioAndCaptionExportsUsePickerAndPreserveFiles`
 - `combinedExportHasBothTracksAndDecliningConversionStartsNoExport`
@@ -1713,4 +1729,4 @@ Test support/helper file; no declared `@Test` methods.
 - `playbackUpdatesInBackgroundAndCompletionKeepsTheWatchedBadge`
 - `refreshFailureRetainsStateAndSignOutHidesAccountIndicators`
 
-Inventory total: **1041 declared test methods** (including ignored tests).
+Inventory total: **1052 declared test methods** (including ignored tests).

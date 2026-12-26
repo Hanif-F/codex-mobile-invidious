@@ -247,6 +247,7 @@ class InvidiousApi(private val server: () -> String, private val account: () -> 
         val json = try { JSONObject(body) } catch (_: JSONException) {
             throw ApiException(502, "The instance returned invalid video information. Try again.")
         }
+        if (json.text("videoId").isBlank() && json.text("error").isNotBlank()) throw ApiException(500, json.text("error").take(300))
         return ApiParser.details(json)
     }
     suspend fun downloads(id: String, context: ApiContext = context()): DownloadCatalog {
@@ -404,8 +405,17 @@ class InvidiousApi(private val server: () -> String, private val account: () -> 
         }
     }
     suspend fun dearrowTitle(id: String, context: ApiContext = context()): String? = JSONObject(request("api/v1/dearrow/$id", context = context)).text("title").trim().takeIf { it.isNotEmpty() }
-    suspend fun dearrowIdentity(context: ApiContext = context()) = JSONObject(request("api/v1/auth/dearrow/identity", auth = true, context = context)).let { DeArrowIdentity(it.getBoolean("ready"), it.getBoolean("configured")) }
-    suspend fun importDeArrowIdentity(privateId: String, context: ApiContext) { request("api/v1/auth/dearrow/identity", "PUT", JSONObject().put("privateId", privateId), true, context = context) }
+    suspend fun dearrowIdentity(context: ApiContext = context()) = JSONObject(request("api/v1/auth/dearrow/identity", auth = true, query = mapOf("revision" to "true"), context = context)).let {
+        DeArrowIdentity(it.getBoolean("ready"), it.getBoolean("configured"), it.text("revision").takeIf(String::isNotBlank))
+    }
+    suspend fun importDeArrowIdentity(privateId: String, context: ApiContext, expected: DeArrowIdentity? = null, confirmed: Boolean = false) {
+        val fields = JSONObject().put("privateId", privateId)
+        expected?.let {
+            require(!it.configured || confirmed) { "Confirm replacing the existing contribution identity." }
+            if (it.revision != null) fields.put("revision", it.revision).put("confirmed", confirmed)
+        }
+        request("api/v1/auth/dearrow/identity", "PUT", fields, true, context = context)
+    }
     suspend fun dearrowSubmissions(id: String, context: ApiContext) = ApiParser.dearrowSubmissions(JSONObject(request("api/v1/auth/dearrow/$id/submissions", auth = true, context = context)))
     suspend fun contributeDeArrow(id: String, fields: JSONObject, context: ApiContext) { request("api/v1/auth/dearrow/$id", "POST", fields, true, context = context) }
     suspend fun playback(context: ApiContext = context(), optionalSync: Boolean = false): PlaybackSnapshot =

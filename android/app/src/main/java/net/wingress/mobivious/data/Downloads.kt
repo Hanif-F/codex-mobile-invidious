@@ -37,7 +37,13 @@ data class DownloadChoice(val key: String, val kind: DownloadKind, val url: Stri
 data class DownloadCatalog(val metadata: String, val choices: List<DownloadChoice>, val allowed: Boolean, val reason: String) {
     val details get() = ApiParser.details(JSONObject(metadata))
     companion object {
-        fun parse(j: JSONObject) = DownloadCatalog(j.getJSONObject("video").toString(), j.optJSONArray("choices")?.objects().orEmpty().mapNotNull(DownloadChoice::catalog).distinctBy { it.key }, j.optBoolean("allowed"), j.text("reason"))
+        fun parse(j: JSONObject): DownloadCatalog {
+            val metadata = j.getJSONObject("video").toString()
+            val choices = j.optJSONArray("choices")?.objects().orEmpty().mapNotNull(DownloadChoice::catalog).distinctBy { it.key }
+            val allowed = j.optBoolean("allowed") && choices.any { it.kind == DownloadKind.VIDEO || it.kind == DownloadKind.AUDIO }
+            return DownloadCatalog(metadata, if (allowed) choices else emptyList(), allowed,
+                if (allowed) "" else j.text("reason").ifBlank { "No separate downloadable media tracks are available. This instance may require Companion for downloads." })
+        }
     }
 }
 data class DownloadSelection(val video: String? = null, val audio: String? = null, val captions: Set<String> = emptySet()) {

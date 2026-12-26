@@ -357,12 +357,12 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
             else try { app.playbackSync.resolvePosition(context, entry.video.id, app.store.position(entry.video.id, context), optional = false) } catch (e: CancellationException) { throw e } catch (_: Exception) { app.store.position(entry.video.id, context) }
         check(token, context)
         val base = context.server.toHttpUrlOrNull()!!
-        fun resolve(url: String) = base.resolve(url)?.takeIf { it.isHttps || net.wingress.mobivious.BuildConfig.ALLOW_FIXTURE_HTTP && it.host in listOf("10.0.2.2", "127.0.0.1", "localhost") }?.toString().orEmpty()
-        val raw = details.hls.ifBlank { details.dash }.ifBlank { details.fallback }
-        val stream = resolve(raw).ifBlank { if (details.dash.isNotBlank() || !details.video.live) app.api.url("api/manifest/dash/id/${entry.video.id}", mapOf("local" to prefs.local.toString())).toString() else "" }
+        fun resolve(url: String) = url.takeIf { it.isNotBlank() }?.let(base::resolve)?.takeIf { it.isHttps || net.wingress.mobivious.BuildConfig.ALLOW_FIXTURE_HTTP && it.host in listOf("10.0.2.2", "127.0.0.1", "localhost") }?.toString().orEmpty()
         require(details.upcoming != true || details.video.live) { details.notice.ifBlank { "This video is upcoming. Retry when it starts." } }
-        require(stream.isNotBlank()) { "No playable stream is available." }
-        val uri = stream.toHttpUrlOrNull()!!.newBuilder().setQueryParameter("local", prefs.local.toString()).apply { entry.linkPlayback?.options?.region?.let { setQueryParameter("region", it) } }.build().toString()
+        val stream = requireNotNull(details.playbackStream(context.server, net.wingress.mobivious.BuildConfig.ALLOW_FIXTURE_HTTP)) {
+            details.notice.ifBlank { NO_NATIVE_STREAM }
+        }
+        val uri = stream.url.toHttpUrlOrNull()!!.newBuilder().setQueryParameter("local", prefs.local.toString()).apply { entry.linkPlayback?.options?.region?.let { setQueryParameter("region", it) } }.build().toString()
         val metadata = MediaMetadata.Builder().setTitle(displayTitle(details.video, entry.key, entry.clip?.title)).setArtist(details.video.author)
             .setArtworkUri(if (artworkHidden(details.video, entry.key)) null else Uri.parse(resolve(details.video.thumbnail))).setExtras(Bundle().apply {
                 putString("occurrence", entry.key); putBoolean("clip", entry.clip != null); putBoolean("history", entry.clip == null && context.account != null && prefs.watchHistory); putBoolean("savePosition", entry.clip == null && prefs.savePosition)
@@ -373,7 +373,7 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
             }).build()
         val caption = PreferenceRules.caption(prefs.captions, details.captions)
         val item = MediaItem.Builder().setMediaId(entry.video.id).setUri(uri).setMediaMetadata(metadata)
-            .setMimeType(if (details.hls.isNotBlank()) MimeTypes.APPLICATION_M3U8 else if (details.dash.isNotBlank() || details.fallback.isBlank()) MimeTypes.APPLICATION_MPD else MimeTypes.VIDEO_MP4)
+            .setMimeType(when (stream.kind) { StreamKind.HLS -> MimeTypes.APPLICATION_M3U8; StreamKind.DASH -> MimeTypes.APPLICATION_MPD; StreamKind.PROGRESSIVE -> MimeTypes.VIDEO_MP4 })
             .setSubtitleConfigurations(details.captions.map { track ->
                 val captionUrl = resolve(track.url).toHttpUrlOrNull()?.newBuilder()?.apply { entry.linkPlayback?.options?.region?.let { setQueryParameter("region", it) } }?.build()?.toString().orEmpty()
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(captionUrl))

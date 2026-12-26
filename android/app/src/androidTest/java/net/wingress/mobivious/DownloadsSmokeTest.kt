@@ -281,6 +281,15 @@ class DownloadsSmokeTest {
         compose.runOnUiThread { activity.model.store.save(null); activity.model.switchServer("http://10.0.2.2:18080"); activity.model.navigate("You", "downloads", rememberOrigin = true) }
         assertTrue(app.downloads.find(id)!!.playable); play(id)
     }
+    @Test fun missingNativeDownloadTracksDisableConfirmation() {
+        command("stream", """{"type":"none"}""")
+        compose.runOnUiThread { activity.model.openDownload(activity.model.browse.value.videos.first()) }
+        until { activity.model.downloadDialog.value.catalog != null }
+        compose.onNodeWithText("No separate downloadable media tracks are available.").assertExists()
+        compose.onNodeWithTag("download-confirm").assertIsNotEnabled()
+        assertFalse(activity.model.downloadDialog.value.catalog!!.allowed)
+    }
+
     @Test fun restrictedDownloadsAndStaleDialogAreRejected() {
         command("downloads", """{"downloadDisabled":true}""")
         compose.runOnUiThread { activity.model.openDownload(activity.model.browse.value.videos.first()) }

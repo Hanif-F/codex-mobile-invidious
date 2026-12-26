@@ -33,6 +33,7 @@ internal fun ChannelSpoilerSettings(vm: AppViewModel, initialChannel: String, di
     val edits by vm.preferenceSaves.edits.collectAsStateWithLifecycle()
     val state by vm.channelSpoilers.state.collectAsStateWithLifecycle()
     val loadError by vm.spoilerSettingsError.collectAsStateWithLifecycle()
+    val recovering by vm.spoilerRecoveryPending.collectAsStateWithLifecycle()
     val requested = remember(confirmed, edits) { vm.preferenceValues() }
     var id by remember { mutableStateOf(initialChannel) }
     var input by remember { mutableStateOf("") }
@@ -64,7 +65,7 @@ internal fun ChannelSpoilerSettings(vm: AppViewModel, initialChannel: String, di
         }) { body, _ ->
             LazyColumn(body, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { Text(if (context.account == null) "Saved on this device for this instance." else "Shared with your Invidious account on the website.") }
-                if (!state.ready) item {
+                if (!state.ready || loadError != null) item {
                     if (loadError == null) LinearProgressIndicator(Modifier.fillMaxWidth())
                     else { Text(loadError!!, color = MaterialTheme.colorScheme.error); TextButton(vm::refreshSharedSettings) { Text("Retry loading settings") } }
                 }
@@ -73,7 +74,7 @@ internal fun ChannelSpoilerSettings(vm: AppViewModel, initialChannel: String, di
                         Text("Configured channels", style = MaterialTheme.typography.titleMedium)
                         OutlinedTextField(input, { input = it; error = null }, label = { Text("Channel ID or /channel/UC… URL") },
                             singleLine = true, modifier = Modifier.fillMaxWidth().testTag("spoiler-channel-input"))
-                        LibraryActionButton("Configure channel", enabled = state.ready && input.isNotBlank(), prominent = true) {
+                        LibraryActionButton("Configure channel", enabled = state.ready && !recovering && loadError == null && input.isNotBlank(), prominent = true) {
                             val channel = SponsorBlockRules.channelId(input)
                             if (channel == null) error = "Enter a valid channel ID or /channel/UC… URL." else { id = channel; input = "" }
                         }
@@ -85,8 +86,8 @@ internal fun ChannelSpoilerSettings(vm: AppViewModel, initialChannel: String, di
                 } else {
                     item { AppSection {
                         Text(rule.name, style = MaterialTheme.typography.titleMedium)
-                        if (lookupBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        val enabled = state.ready && !lookupBusy && context == vm.api.context()
+                        if (lookupBusy || recovering) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        val enabled = state.ready && loadError == null && !recovering && !lookupBusy && context == vm.api.context()
                         Row { Text("Hide title", Modifier.weight(1f)); Switch(rule.hideTitle, { vm.requestChannelSpoiler(id, rule.copy(hideTitle = it), days) }, enabled = enabled, modifier = Modifier.testTag("spoiler-hide-title")) }
                         Row { Text("Hide thumbnail", Modifier.weight(1f)); Switch(rule.hideThumbnail, { vm.requestChannelSpoiler(id, rule.copy(hideThumbnail = it), days) }, enabled = enabled, modifier = Modifier.testTag("spoiler-hide-thumbnail")) }
                         OutlinedTextField(days, { vm.requestChannelSpoiler(id, rule, it, debounce = true) },

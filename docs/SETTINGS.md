@@ -186,7 +186,7 @@ choice until a save succeeds.
 | --- | --- | --- |
 | `dearrow_enabled` | false | Community title substitution; failed lookups retain original titles. |
 | `dearrow_show_original` | true | Original-title affordance. |
-| DeArrow private identity | server-managed | Signed-in import/clear; empty clears, otherwise 30–256 letters/digits/underscore/hyphen. Not stored as an Android preference. |
+| DeArrow private identity | server-managed | Signed-in import with replacement confirmation; 30–256 letters/digits/underscore/hyphen. Blank input preserves the existing identity. Not stored as an Android preference. |
 | `ai_filter_enabled` | false | Master switch pauses actions without deleting choices. |
 | `ai_<list>_<group>_action` | `off` | Eight fields: blocklist/warnlist × feeds/search/recommendations/other_pages. |
 
@@ -270,7 +270,10 @@ or the shortcut in a channel or video action menu. Select a channel by
 canonical `UC…` ID or `/channel/UC…` URL. **Hide title** and **Hide thumbnail** save
 immediately; **Reveal after this many days since upload** saves valid text after
 500ms. Blank means indefinite hiding. Invalid delays remain editable with Revert;
-failed saves offer Retry/Revert. Reset or disabling both switches removes the rule.
+failed saves offer Retry/Revert. For account rules, an unconfirmed write triggers
+an immediate read of shared settings. A matching saved rule resolves the edit;
+if the read fails, the editor requires a successful refresh before further edits.
+Reset or disabling both switches removes the rule.
 There are at most 1,000 configured channels; delays are integers 1–2,147,483,647.
 
 Signed-in rules use `channel_spoiler_settings` and are shared with the website.

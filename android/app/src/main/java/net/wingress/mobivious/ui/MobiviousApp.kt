@@ -939,7 +939,7 @@ private enum class WatchPane { PHONE, PRIMARY, SUPPORTING }
                       Column(Modifier.padding(horizontal = AppTokens.inset, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (details.video.membersOnly) MembersBadge(details.video.id)
                         val titleStyle = MaterialTheme.typography.titleLarge
-                        DeArrowTitle(vm, details.video, titleStyle, playbackOccurrence = queue.currentKey, offline = playback.downloadId != null)
+                        DeArrowTitle(vm, details.video, titleStyle, playbackOccurrence = queue.currentKey, offline = playback.downloadId != null, onHashtag = ::openWatchLink)
                         VideoNotices(details)
                         VideoMetadataLine(details.video, likes = details.likes)
                         if (playback.downloadId != null) DownloadChannelIdentity(details.video)

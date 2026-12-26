@@ -64,7 +64,11 @@ existing compact layout; minimizing does not discard progress.
    A source-only launch requires an eligible source occurrence.
 3. It fetches VideoDetails, checks clip bounds/upcoming state and resolves media
    URLs against the selected origin. Stream preference is HLS, then DASH, then
-   progressive fallback; a DASH manifest endpoint is synthesized when necessary.
+   progressive fallback. If the API provides no usable stream URL, playback offers
+   Retry with an explanation that the instance may require Companion. SABR-only
+   browser playback does not supply a native stream. Clip preview uses the same
+   URL selection. A refused instance manifest offers a metadata retry.
+   Hashtags in the expanded watch title open native hashtag results.
 4. Effective preferences combine defaults, link overrides and carried modes.
    Captions are configured as VTT; metadata contains occurrence identity and
    history/progress/SponsorBlock ownership flags.

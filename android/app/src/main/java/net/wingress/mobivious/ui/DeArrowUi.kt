@@ -16,6 +16,11 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -25,11 +30,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import net.wingress.mobivious.data.*
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Composable
 internal fun DeArrowTitle(vm: AppViewModel, video: Video, style: TextStyle, modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE, fontWeight: FontWeight? = null, playbackOccurrence: String? = null,
-    originalTitle: String = video.title, offline: Boolean = false, useDeArrow: Boolean = true) {
+    originalTitle: String = video.title, offline: Boolean = false, useDeArrow: Boolean = true, onHashtag: ((String) -> Unit)? = null) {
     val prefs by vm.preferences.collectAsStateWithLifecycle()
     val titles by vm.dearrowTitles.titles.collectAsStateWithLifecycle()
     val spoilers by vm.channelSpoilers.state.collectAsStateWithLifecycle()
@@ -52,7 +58,18 @@ internal fun DeArrowTitle(vm: AppViewModel, video: Video, style: TextStyle, modi
     val text = if (!decision.title && selected == SpoilerTitleMode.ORIGINAL) originalTitle else
         spoilers.title(video, replacement, selected, originalTitle, cached = !offline)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text, modifier.weight(1f), style = style,
+        val color = MaterialTheme.colorScheme.primary
+        val annotated = buildAnnotatedString {
+            append(text)
+            if (onHashtag != null && !offline && useDeArrow) TitleHashtags.find(text).forEach { hashtag ->
+                addLink(LinkAnnotation.Clickable(hashtag.tag,
+                    TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline))) {
+                    vm.api.context().server.toHttpUrlOrNull()?.newBuilder()
+                        ?.addPathSegment("hashtag")?.addPathSegment(hashtag.tag)?.build()?.toString()?.let(onHashtag)
+                }, hashtag.start, hashtag.end)
+            }
+        }
+        Text(annotated, modifier.weight(1f), style = style,
             maxLines = maxLines, fontWeight = fontWeight, overflow = TextOverflow.Ellipsis)
         if (decision.title && !decision.pending || replacement != null && prefs.dearrowShowOriginal) AppInsetIconButton(enabled = !requesting, onClick = {
             if (decision.title && selected == SpoilerTitleMode.HIDDEN && prefs.dearrowEnabled && useDeArrow && !offline && video.id !in titles) {
@@ -72,10 +89,29 @@ internal fun DeArrowTitle(vm: AppViewModel, video: Video, style: TextStyle, modi
 internal fun DeArrowIdentitySettings(vm: AppViewModel) {
     val identity by vm.dearrowIdentity.collectAsStateWithLifecycle()
     val status by vm.dearrowIdentityError.collectAsStateWithLifecycle()
-    var privateId by remember { mutableStateOf("") }
+    val context = vm.api.context()
+    var privateId by remember(context) { mutableStateOf("") }
+    var confirmation by remember(context) { mutableStateOf<DeArrowIdentity?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    fun submit(expected: DeArrowIdentity, confirmed: Boolean) {
+        val submitted = privateId
+        busy = true; error = null; confirmation = null
+        scope.launch {
+            try { vm.importDeArrowIdentity(submitted, context, expected, confirmed); privateId = "" }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { error = e.message ?: "Could not save the DeArrow identity." }
+            finally { busy = false }
+        }
+    }
+    confirmation?.let { expected ->
+        AlertDialog(onDismissRequest = { confirmation = null },
+            title = { Text("Replace contribution identity?") },
+            text = { Text("Your past contributions and votes stay associated with the previous identity.") },
+            confirmButton = { TextButton({ submit(expected, true) }) { Text("Replace identity") } },
+            dismissButton = { TextButton({ confirmation = null }) { Text("Cancel") } })
+    }
     Text("Contribution identity", style = MaterialTheme.typography.titleSmall)
     if (status != null) Text(status!!, color = MaterialTheme.colorScheme.error)
     else if (identity == null) Text("Loading contribution settings…")
@@ -89,13 +125,7 @@ internal fun DeArrowIdentitySettings(vm: AppViewModel) {
         if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
         Box { LibraryActionButton(if (busy) "Importing…" else "Import private user ID", prominent = true,
             enabled = !busy && DeArrowRules.validPrivateId(privateId), onClick = {
-            val context = vm.api.context(); val submitted = privateId; busy = true; error = null
-            scope.launch {
-                try { vm.importDeArrowIdentity(submitted, context); privateId = "" }
-                catch (e: CancellationException) { throw e }
-                catch (e: Exception) { error = e.message ?: "Could not save the DeArrow identity." }
-                finally { busy = false }
-            }
+            identity?.let { if (it.configured) confirmation = it else submit(it, false) }
         }) }
     }
 }

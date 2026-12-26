@@ -56,6 +56,7 @@ import coil.request.ImageRequest
 import coil.size.Size as CoilSize
 import kotlinx.coroutines.delay
 import net.wingress.mobivious.data.*
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import net.wingress.mobivious.R
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -293,6 +294,7 @@ private fun clippedDate(clip: Clip): String = DisplayFormats.timestamp(clip.crea
         } }
     var error by remember { mutableStateOf<String?>(null) }
     var playing by remember { mutableStateOf(false) }
+    val stream = editor.details?.playbackStream(editor.context?.server.orEmpty(), net.wingress.mobivious.BuildConfig.ALLOW_FIXTURE_HTTP)
     DisposableEffect(player, lifecycle) {
         val listener = object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) { player.pause(); error = InstanceAccess.failure(e)?.message ?: "Preview could not play. Check the connection and retry." }
@@ -303,8 +305,8 @@ private fun clippedDate(clip: Clip): String = DisplayFormats.timestamp(clip.crea
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); player.removeListener(listener); player.release() }
     }
-    LaunchedEffect(player, editor.startMs, editor.endMs, editor.validRange) {
-        player.pause(); error = null
+    LaunchedEffect(player, editor.startMs, editor.endMs, editor.validRange, stream) {
+        player.pause(); player.clearMediaItems(); error = null
         if (!editor.validRange) return@LaunchedEffect
         delay(120)
         val details = editor.details ?: return@LaunchedEffect
@@ -315,10 +317,10 @@ private fun clippedDate(clip: Clip): String = DisplayFormats.timestamp(clip.crea
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, currentText?.disabledTrackTypes?.contains(C.TRACK_TYPE_TEXT) ?: (preferredCaption == null))
             .setPreferredTextLanguage(currentText?.preferredTextLanguages?.firstOrNull() ?: preferredCaption?.language).build()
         val local = vm.queue.value.effective(vm.preferences.value).local
-        val raw = details.hls.ifBlank { details.dash }.ifBlank { details.fallback }.ifBlank { "/api/manifest/dash/id/${details.video.id}?local=$local" }
-        val uri = resolved(server, raw)
+        if (stream == null) { error = details.notice.ifBlank { NO_NATIVE_STREAM }; return@LaunchedEffect }
+        val uri = stream.url.toHttpUrlOrNull()!!.newBuilder().setQueryParameter("local", local.toString()).build().toString()
         val item = MediaItem.Builder().setUri(uri)
-            .setMimeType(if (details.hls.isNotBlank()) MimeTypes.APPLICATION_M3U8 else if (details.dash.isNotBlank() || details.fallback.isBlank()) MimeTypes.APPLICATION_MPD else MimeTypes.VIDEO_MP4)
+            .setMimeType(when (stream.kind) { StreamKind.HLS -> MimeTypes.APPLICATION_M3U8; StreamKind.DASH -> MimeTypes.APPLICATION_MPD; StreamKind.PROGRESSIVE -> MimeTypes.VIDEO_MP4 })
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(editor.startMs).setEndPositionMs(editor.endMs).build())
             .setSubtitleConfigurations(details.captions.map { track -> MediaItem.SubtitleConfiguration.Builder(resolved(server, track.url).toUri())
                 .setMimeType(MimeTypes.TEXT_VTT).setLanguage(track.language).setLabel(track.label).build() }).build()
@@ -334,7 +336,8 @@ private fun clippedDate(clip: Clip): String = DisplayFormats.timestamp(clip.crea
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Preview selected range", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(enabled = editor.validRange && !editor.busy, onClick = {
+            TextButton(enabled = editor.validRange && !editor.busy && stream != null, onClick = {
+                if (player.mediaItemCount == 0) return@TextButton
                 focus.clearFocus(); keyboard?.hide()
                 if (error != null) { error = null; player.prepare() }
                 if (playing) player.pause() else { player.seekTo(0); player.play() }

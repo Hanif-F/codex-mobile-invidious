@@ -57,7 +57,7 @@ default_prefs = dict(annotations=False, annotations_subscribed=False, vr_mode=Tr
 prefs = default_prefs.copy()
 default_prefs.update(ai_filter_enabled=False, **{f'ai_{kind}_{group}_action': 'off' for kind in ('blocklist', 'warnlist') for group in ('feeds', 'search', 'recommendations', 'other_pages')})
 state = dict(viewCounts=False, annotationRequests=[], annotationStatus=200, annotationDelayNext=0, position=0, watched=[], playlists=[], savedPlaylists=[], playlistRss=False, sourceTitle='Live owner playlist', failSubscribe=False, events=[], stream='dash', mediaRequests=0, mediaPaths=[],
-             identityReady=True, identityConfigured=False, failContribution=False, failSubmissions=False,
+             identityReady=True, identityConfigured=False, identityRevision=0, failContribution=False, failSubmissions=False,
              originalMode='unlocked', titleLookups={}, contributions=[], avatarRequests=[], avatarFail=False)
 access_delay_lock = Lock()
 access_delays = []
@@ -616,6 +616,8 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
             if state.get('performance'): metadata.update(videoId=p.split('/')[4], title='Benchmark download')
             state['downloadRequests'].append(dict(kind='catalog', path=p))
             disabled = state.get('downloadDisabled', False)
+            if state['stream'] == 'none':
+                return self.respond(dict(video=metadata, allowed=False, reason='No separate downloadable media tracks are available.', choices=[]))
             choices = download_choices()
             if '/spherevid01/' in p:
                 metadata.update(videoId='spherevid01', projectionType='EQUIRECTANGULAR')
@@ -631,6 +633,8 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
             self.send_response(302)
             self.send_header('Location', '/media/' + ('captions.vtt' if key == 'cen' else 'downloads/' + choice['filename']) + ('?slow=1' if state.get('downloadSlow') else ''))
             self.end_headers()
+        elif p.startswith('/api/manifest/dash/id/') and state['stream'] == 'manifest-denied':
+            return self.respond(dict(error='No stream available'), 403)
         elif p.startswith('/media/'):
             state['mediaRequests'] += 1
             if p.endswith('.mpd'):
@@ -833,6 +837,7 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
                 return self.respond(dict(error='Fixture video temporarily unavailable'), 503)
             selected = video if p.endswith('testvideo01') else dict(recommended, videoId=p.rsplit('/', 1)[-1])
             if state.get('performance'): selected = dict(video, videoId=p.rsplit('/', 1)[-1], title='Benchmark playing video')
+            if state['stream'] == 'hashtags': selected = dict(selected, title='Watch #music now')
             if p.endswith('othervideo1'): selected = visibility_other
             if p.endswith('membervid01'): selected = visibility_member
             codec_manifest = {'codec': 'dash.mpd', 'codec-unsupported': 'unsupported.mpd', 'codec-missing': 'missing.mpd'}.get(state['stream'])
@@ -865,6 +870,9 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
             if state['seekPreviews']:
                 info['storyboards'] = [dict(url=f'/api/v1/storyboards/{selected["videoId"]}?width={width}&key={state["previewKey"]}',
                                            width=width, height=width * 9 // 16) for width in (160, 320)]
+            if state['stream'] == 'none':
+                return self.respond(dict(**selected, **info, adaptiveFormats=[], formatStreams=[], captions=[]))
+            if state['stream'] == 'manifest-denied': dash = '/api/manifest/dash/id/' + selected['videoId']
             self.respond(dict(**selected, **info,
                               dashUrl='' if state['stream'] == 'mp4' else dash, formatStreams=[dict(url='/media/fixture.mp4', type='video/mp4', quality='medium')] if state['stream'] == 'mp4' else [],
                               adaptiveFormats=formats,
@@ -885,7 +893,7 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
             if state['spoilerDelay']: time.sleep(state['spoilerDelay'] / 1000)
             self.respond(dict(publications={id: state['spoilerDates'].get(id) for id in ids}))
         elif p == '/api/v1/auth/dearrow/identity':
-            self.respond(dict(ready=state['identityReady'], configured=state['identityConfigured']))
+            self.respond(dict(ready=state['identityReady'], configured=state['identityConfigured'], revision=str(state['identityRevision'])))
         elif p.endswith('/submissions') and p.startswith('/api/v1/auth/dearrow/'):
             self.respond(dict(error='Fixture submissions unavailable') if state['failSubmissions'] else dict(titles=submissions()), 502 if state['failSubmissions'] else 200)
         elif p == '/api/v1/auth/preferences':
@@ -1094,7 +1102,7 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
         if p == '/test/performance':
             if not args.performance: return self.respond(dict(error='Performance fixture is not enabled'), 404)
             state.update(performance=True, discoveryCategories=False, discoveryDistinct=False,
-                         searchMixed=False, searchTest=False, stream='mp4', failPreferences=False, preferencesRequests=[],
+                         searchMixed=False, searchTest=False, stream='mp4', failPreferences=False, failSpoilerAfterCommit=False, preferencesRequests=[],
                          performancePagination=data.get('pagination', False), performanceMixed=data.get('mixed', False),
                          downloadSlow=data.get('downloads', False), performancePatchDelay=500 if data.get('saving') else 0,
                          performanceFailPatchNext=data.get('saving', False),
@@ -1162,7 +1170,7 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
         elif p == '/test/reset':
             reset_access()
             state.update(viewCounts=False, annotationRequests=[], annotationStatus=200, annotationDelayNext=0, position=0, watched=[], playlists=[], savedPlaylists=[], playlistRss=False, sourceTitle='Live owner playlist', failSubscribe=False, events=[], stream='dash', videoFailNext=False, videoEmptyNext=False, mediaRequests=0, mediaPaths=[], failPlaylistSave=False,
-                         identityReady=True, identityConfigured=False, failContribution=False, failSubmissions=False,
+                         identityReady=True, identityConfigured=False, identityRevision=0, failContribution=False, failSubmissions=False,
                          originalMode='unlocked', titleLookups={}, contributions=[], avatarRequests=[], avatarFail=False,
                          downloadRequests=[], downloadDisabled=False, downloadSlow=False, downloadFailKey='',
                          downloadEndpointsMissing=False, downloadDuration=12, allRequests=[], performance=False,
@@ -1290,7 +1298,7 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
             if 'max_results' in data: prefs['max_results'] = data['max_results']
             return self.respond({})
         if p == '/test/sponsorblock':
-            for key in ('sponsorSegments', 'failSponsor', 'failPreferences', 'liveNow'):
+            for key in ('sponsorSegments', 'failSponsor', 'failPreferences', 'liveNow', 'failSpoilerAfterCommit'):
                 if key in data: state[key] = data[key]
             for key in ('sponsorblock_enabled', 'sponsorblock_modes', 'sponsorblock_colors', 'sponsorblock_channel_overrides'):
                 if key in data: prefs[key] = data[key]
@@ -1364,10 +1372,16 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
             if not state['identityReady']: return self.respond(dict(error='The instance administrator must configure DeArrow contribution storage.'), 503)
             if p.endswith('/identity'):
                 # Retain only configured status; never retain or expose an imported private ID.
-                if data.get('privateId', '').strip(): state['identityConfigured'] = True
+                if 'revision' in data:
+                    if data['revision'] != str(state['identityRevision']): return self.respond(dict(error='The contribution identity changed'), 409)
+                    if state['identityConfigured'] and not data.get('confirmed'): return self.respond(dict(error='Confirm replacement'), 400)
+                if data.get('privateId', '').strip():
+                    state['identityConfigured'] = True
+                    state['identityRevision'] += 1
                 return self.respond(dict(ok=True))
             if state['failContribution']: return self.respond(dict(error='DeArrow did not confirm this action. Refresh submissions before trying again.'), 502)
             state['contributions'].append(data)
+            if not state['identityConfigured']: state['identityRevision'] += 1
             state['identityConfigured'] = True
             return self.respond(dict(ok=True))
         if p in ('/api/v1/mobile/login', '/api/v1/mobile/register'):
@@ -1436,6 +1450,8 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
                         else: prefs[key][channel] = dict(entry, name=prefs[key].get(channel, {}).get('name', 'Mobivious Studio'))
                 else: prefs[key] = value
             if not prefs['save_player_pos']: state['positions'].clear(); state['position'] = 0
+            if 'channel_spoiler_settings' in data and state.pop('failSpoilerAfterCommit', False):
+                return self.respond(dict(error='Fixture settings response lost after commit'), 503)
             self.respond(prefs)
         elif p.startswith('/api/v1/auth/playback/'):
             id = p.rsplit('/', 1)[-1]

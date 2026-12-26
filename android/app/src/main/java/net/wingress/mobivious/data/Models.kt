@@ -61,7 +61,7 @@ data class Playlist(val id: String, val title: String, val count: Int, val priva
 data class Page<T>(val items: List<T>, val continuation: String = "")
 data class Account(val token: String, val username: String, val expiresAt: Long, val server: String, val profileId: String? = null)
 data class ApiContext(val server: String, val account: Account?, val generation: Long = 0)
-data class DeArrowIdentity(val ready: Boolean, val configured: Boolean)
+data class DeArrowIdentity(val ready: Boolean, val configured: Boolean, val revision: String? = null)
 data class DeArrowSubmission(val title: String, val original: Boolean, val votes: Int, val locked: Boolean, val uuid: String)
 
 fun JSONArray.objects(): List<JSONObject> = (0 until length()).mapNotNull { optJSONObject(it) }
@@ -92,7 +92,7 @@ object ApiParser {
         upcomingPremiere = premiereTimestamp(json).takeIf { json.opt("isUpcoming") == true })
     fun videos(array: JSONArray): List<Video> = array.objects().filter { it.text("videoId", it.text("video_id")).isNotBlank() }.map(::video)
     fun details(json: JSONObject): VideoDetails = VideoDetails(video(json), json.text("description"),
-        json.text("dashUrl"), json.text("hlsUrl"), json.optJSONArray("formatStreams")?.objects()?.lastOrNull()?.text("url") ?: "",
+        json.text("dashUrl"), json.text("hlsUrl"), json.optJSONArray("formatStreams")?.objects()?.lastOrNull { it.text("url").isNotBlank() }?.text("url") ?: "",
         json.optJSONArray("captions")?.objects()?.map { Caption(it.text("label"), it.text("languageCode", it.text("language_code")), it.text("url")) } ?: emptyList(),
         json.optJSONArray("recommendedVideos")?.let { videos(it).distinctBy { video -> video.id } } ?: emptyList(),
         (json.optJSONArray("adaptiveFormats")?.objects().orEmpty() + json.optJSONArray("formatStreams")?.objects().orEmpty()).map(::streamFormat),

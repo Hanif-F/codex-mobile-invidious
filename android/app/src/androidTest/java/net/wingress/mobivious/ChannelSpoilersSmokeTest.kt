@@ -154,6 +154,14 @@ class ChannelSpoilersSmokeTest {
         until { !activity.model.preferences.value.channelSpoilers.containsKey(channel) }
         assertTrue(activity.model.preferences.value.channelSpoilers.containsKey(other))
     }
+    @Test fun committedSpoilerSaveWithLostResponseIsReconciledWithoutRepeatingWrite() {
+        login(); settings(); configure()
+        command("sponsorblock", JSONObject().put("failSpoilerAfterCommit", true))
+        compose.onNodeWithTag("spoiler-hide-title").performClick()
+        until { activity.model.preferences.value.channelSpoilers[channel]?.hideTitle == true &&
+            activity.model.preferenceSaves.edits.value.isEmpty() }
+        assertEquals(1, state().getJSONArray("spoilerPatches").length())
+    }
     @Test fun delayedDeArrowCyclesAndPlaybackNotificationStayMasked() {
         command("spoilers", JSONObject().put("titleDelay", 1200))
         guest(AccountPreferences(dearrowEnabled = true, dearrowShowOriginal = false, channelSpoilers = mapOf(channel to rule)))

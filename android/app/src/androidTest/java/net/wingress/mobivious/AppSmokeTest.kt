@@ -71,6 +71,35 @@ class AppSmokeTest {
             assertEquals(autoplay, activity.model.playback.value.playWhenReady)
         }
     }
+    @Test fun missingNativeStreamsShowActionableErrorAndRetryWhenCompanionReturns() {
+        command("stream", """{"type":"none"}""")
+        compose.runOnUiThread { activity.model.play("testvideo01"); activity.sharedVideo.value = true }
+        waitFor { activity.model.queue.value.error?.contains("Companion") == true }
+        assertFalse(activity.model.queue.value.recovering)
+        command("stream", """{"type":"dash"}""")
+        compose.onNodeWithText("Retry").performClick()
+        waitFor(40_000) { activity.model.playback.value.playerState == Player.STATE_READY && activity.model.queue.value.error == null }
+    }
+    @Test fun refusedInstanceManifestOffersMetadataRetry() {
+        command("stream", """{"type":"manifest-denied"}""")
+        compose.runOnUiThread { activity.model.play("testvideo01"); activity.sharedVideo.value = true }
+        waitFor(40_000) { activity.model.queue.value.error?.contains("refused the media manifest") == true }
+        assertFalse(activity.model.queue.value.recovering)
+        command("stream", """{"type":"dash"}""")
+        compose.onNodeWithText("Retry").performClick()
+        waitFor(40_000) { activity.model.playback.value.playerState == Player.STATE_READY && activity.model.queue.value.error == null }
+    }
+
+    @Test fun expandedTitleHashtagOpensNativeResults() {
+        command("stream", """{"type":"hashtags"}""")
+        compose.runOnUiThread { activity.model.play("testvideo01"); activity.sharedVideo.value = true }
+        waitFor { activity.model.playback.value.details?.video?.title == "Watch #music now" }
+        val node = compose.onNodeWithText("Watch #music now", useUnmergedTree = true)
+        val title = node.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single()
+        val annotation = title.getLinkAnnotations(0, title.length).single().item as androidx.compose.ui.text.LinkAnnotation.Clickable
+        compose.runOnUiThread { annotation.linkInteractionListener?.onClick(annotation) }
+        waitFor { activity.model.route == "hashtag:music" && !activity.model.browse.value.loading }
+    }
     private fun showControls() {
         if (compose.onAllNodesWithContentDescription("Player settings").fetchSemanticsNodes().isEmpty()) {
             compose.onNodeWithTag("player-surface").performTouchInput { click(Offset(width * .5f, height * .15f)) }
