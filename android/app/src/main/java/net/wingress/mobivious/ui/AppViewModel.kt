@@ -301,6 +301,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 when (edit.key) {
                     "device:accent" -> store.accentPreset(AccentPreset.saved(patch.getString("value")))
                     "profile:background" -> store.background(patch.getBoolean("value"),edit.context)
+                    PlaybackMode.SAVE_KEY -> store.playbackMode(PlaybackMode.saved(patch.getString("value")), edit.context)
                     "profile:pip" -> store.pip(patch.getBoolean("value"),edit.context)
                     CaptionAppearance.SAVE_KEY -> {
                         val value = CaptionAppearance.parse(patch.getJSONObject("value"))

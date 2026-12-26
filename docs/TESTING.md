@@ -675,6 +675,9 @@ production/server rollout is a separate acceptance step.
 python3 scripts/check-documentation.py
 ```
 
+The source map lists binary test fixtures. The test catalog reads only Kotlin
+files for method names and ignore annotations.
+
 The checker compares maintained files with `reference/coverage.json`, verifies
 local links across every repository Markdown document and reviewed content hashes,
 and checks generated source, test and coverage catalogs. It reports added/removed/changed files rather than silently treating

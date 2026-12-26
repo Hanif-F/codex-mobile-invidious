@@ -17,6 +17,8 @@
     "docs/LIBRARY.md",
     "docs/PLAYBACK.md",
     "docs/README.md",
+    "docs/SABR_PLAN.md",
+    "docs/SABR_PROTOCOL.md",
     "docs/SETTINGS.md",
     "docs/STORAGE_AND_SECURITY.md",
     "docs/TESTING.md",
@@ -48,8 +50,8 @@
     "android/app/build.gradle.kts": {
       "area": "Build configuration",
       "guide": "docs/DEVELOPMENT.md",
-      "description": "App ID/version/SDK, signing/build variants, release/benchmark R8 and resource shrinking, Java target and runtime/test dependencies.",
-      "sha256": "bb08ccad7618d8d42fb6b4188bb452136ed4f6e84cdb6ade1530e61c29ab6da1"
+      "description": "App ID/version/SDK, signing/build variants, release/benchmark R8 and resource shrinking, Java target and runtime/test dependencies. Pins MockWebServer for JVM and Android tests.",
+      "sha256": "ac6ca9208e8cef43f80eb16f8c20cceab5f9bd02cf9ac6b6c1b031f3b229e99b"
     },
     "android/app/proguard-rules.pro": {
       "area": "Build configuration",
@@ -96,8 +98,8 @@
     "android/app/src/androidTest/java/net/wingress/mobivious/AppSmokeTest.kt": {
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
-      "description": "App playback journeys including displayed HTTP/empty-metadata failure recovery with queue identity and autoplay/paused intent retained.",
-      "sha256": "f381bbc23843b6d2b3df8c4ee0cac0634afe7c83b79c9df4dcdcc89510cb3004"
+      "description": "App playback journeys including displayed HTTP/empty-metadata failure recovery with queue identity and autoplay/paused intent retained. Checks metadata-only failure and recovery using Companion only.",
+      "sha256": "7b409c70a66e997f4f73a538090b274c4b8a188a09620cb160fc388ae71c2390"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/AppThemePresentationTest.kt": {
       "area": "Android device tests",
@@ -138,8 +140,8 @@
     "android/app/src/androidTest/java/net/wingress/mobivious/CaptionsSmokeTest.kt": {
       "area": "Device tests",
       "guide": "docs/TESTING.md",
-      "description": "Decoded caption cues and painted text, selection, gaps, reload/recreation, shared editing, failures, fullscreen and offline playback.",
-      "sha256": "3cbda4d3b799bba012c14059dfb10272d1cb8651e36881c4bc29af8e26f82af0"
+      "description": "Decoded caption cues and painted text, selection, gaps, reload/recreation, shared editing, failures, fullscreen and offline playback. Waits for caption drawing after cue delivery in preview.",
+      "sha256": "39a33d574bfc21908cbdcba6aa4a59ea575f4ff9583f6da4c5bda24e3306bfff"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/ChannelControlsPresentationTest.kt": {
       "area": "Android device tests",
@@ -186,8 +188,8 @@
     "android/app/src/androidTest/java/net/wingress/mobivious/ClipsSmokeTest.kt": {
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
-      "description": "Clips Smoke declared scenarios; exact cases are enumerated in the test catalog.",
-      "sha256": "680544901f4001510a83815694caae81b2f55dcda7fb5a51b60d17849fbea8c7"
+      "description": "Clips Smoke declared scenarios; exact cases are enumerated in the test catalog. Checks missing-preview stream behavior using Companion only.",
+      "sha256": "e70df1a4e5e121734c8bbb07f21c7a6a5814795f00334aebb5d7cf49f8018401"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/CommentsPresentationTest.kt": {
       "area": "Android device tests",
@@ -402,8 +404,8 @@
     "android/app/src/androidTest/java/net/wingress/mobivious/SettingsSmokeTest.kt": {
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
-      "description": "Automatic per-field saves and invalid/failed edits, playback/codec settings, device appearance persistence, recreation/account isolation and System mode updates.",
-      "sha256": "d5241e97f725be62c9050550e0270a0b68912e341aa2fe5daac3dded4b1a2290"
+      "description": "Automatic per-field saves and invalid/failed edits, playback/codec settings, device appearance persistence, recreation/account isolation and System mode updates. Checks local playback mode persistence across recreation and profiles.",
+      "sha256": "dfde4b9ea485b0bca01a4968fface1630d3d88382dee4fc0cf3ac0ce92ceb3c2"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/SponsorBlockSmokeTest.kt": {
       "area": "Android device tests",
@@ -720,8 +722,8 @@
     "android/app/src/main/java/net/wingress/mobivious/data/SessionStore.kt": {
       "area": "Data and domain",
       "guide": "docs/STORAGE_AND_SECURITY.md",
-      "description": "Keystore-encrypted account and per-instance verification storage plus local profile preference ownership.",
-      "sha256": "cc8a0bce57eb1707ee1de757b5472d86d48732228cc34a14d50908700c6d91de"
+      "description": "Keystore-encrypted account and per-instance verification storage plus local profile preference ownership. Stores playback mode per account or guest and instance.",
+      "sha256": "11ac2ac45c8164cdf18500b1bef4ce918dbd9f5bcbb9016efb6d59ba89502668"
     },
     "android/app/src/main/java/net/wingress/mobivious/data/SponsorBlock.kt": {
       "area": "Data and domain",
@@ -792,14 +794,14 @@
     "android/app/src/main/java/net/wingress/mobivious/player/PlaybackService.kt": {
       "area": "Playback",
       "guide": "docs/PLAYBACK.md",
-      "description": "ExoPlayer/MediaSession lifetime, trusted commands, history/progress ownership, Music checkpoint suppression, SponsorBlock and PiP transport actions. Integrates session playback statistics.",
-      "sha256": "12ec8ca3bcb84b95d063ad4a8a121197d0d362475f4df0a7844c70b5c549272a"
+      "description": "ExoPlayer/MediaSession lifetime, trusted commands, history/progress ownership, Music checkpoint suppression, SponsorBlock and PiP transport actions. Integrates session playback statistics. Coordinates transient SABR recovery.",
+      "sha256": "86944377eab9dcbc44c361b9fa2e1d83acced090c846aef1525337fb513a3c40"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/QueueCoordinator.kt": {
       "area": "Playback",
       "guide": "docs/PLAYBACK.md",
-      "description": "Service-owned lazy resolution, source pagination and deletion, occurrence transitions, tracks, bounds, offline media, Music resume policy, clips and successor behavior. Integrates channel title and thumbnail rules.",
-      "sha256": "6cd44360838057dca4b092ec74f16a9fd13f6714b0f606e94490922fdfd0df3d"
+      "description": "Service-owned lazy resolution, source pagination and deletion, occurrence transitions, tracks, bounds, offline media, Music resume policy, clips and successor behavior. Integrates channel title and thumbnail rules. Checks occurrence ownership before installing resolved media. Uses indexed duration for metadata-only VOD bounds and resume. Uses the stored mode for online resolution and explicit Retry.",
+      "sha256": "223efcf170f7d47267f310c28aaec05cbaf4c0827ae6705ed4b25815328c0f3f"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/QueueSessionPlayer.kt": {
       "area": "Playback",
@@ -900,8 +902,8 @@
     "android/app/src/main/java/net/wingress/mobivious/ui/AppViewModel.kt": {
       "area": "Compose UI",
       "guide": "docs/ARCHITECTURE.md",
-      "description": "App-facing StateFlows, navigation snapshots, retained library reloads after deletion, account actions, preference writes and MediaController coordination. Integrates session playback statistics.",
-      "sha256": "a3de61f38a4bfe86d0c1397e6432aa9420d76c1966cd0bb40e178629d2b22be5"
+      "description": "App-facing StateFlows, navigation snapshots, retained library reloads after deletion, account actions, preference writes and MediaController coordination. Integrates session playback statistics. Saves profile-local playback mode through the existing settings pipeline.",
+      "sha256": "4f24b1b32e63dcf717accc348bc842bafc765d9318733544befb2a83109c4432"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/AppWindowLayout.kt": {
       "area": "Compose UI",
@@ -960,8 +962,8 @@
     "android/app/src/main/java/net/wingress/mobivious/ui/ClipsUi.kt": {
       "area": "Compose UI",
       "guide": "docs/LIBRARY.md",
-      "description": "Clip cards/details/share/delete, foreign-origin dialog, independent preview and draggable filmstrip editor.",
-      "sha256": "1c78f84f8ed41c11b008614afa5b49b48e8dac32b06eac14ad9762b306d159e3"
+      "description": "Clip cards/details/share/delete, foreign-origin dialog, independent preview and draggable filmstrip editor. Shares online resolution with the queue. Resolves preview using the same mode and access gates as service playback.",
+      "sha256": "4b1d347f1eee2382a3f5983e6927d424050e3a14d36985dd655c1989bf2af514"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/CommentsUi.kt": {
       "area": "Compose UI",
@@ -1104,8 +1106,8 @@
     "android/app/src/main/java/net/wingress/mobivious/ui/SettingsUi.kt": {
       "area": "Compose UI",
       "guide": "docs/SETTINGS.md",
-      "description": "Settings category routing, automatic per-field preference feedback, server confirmation and About content; integrates channel title/thumbnail rules.",
-      "sha256": "93949f7147cf1bbddb68813c45eb369636108f213e35172565024771d89cc3d7"
+      "description": "Settings category routing, automatic per-field preference feedback, server confirmation and About content; integrates channel title/thumbnail rules. Exposes the local playback mode in Playback settings.",
+      "sha256": "7b67f714c20f0c9f60a7c1edb045968e6a591d70e35a3eca0209d823f99fdebf"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/SponsorBlockUi.kt": {
       "area": "Compose UI",
@@ -1621,7 +1623,7 @@
       "area": "Scripts",
       "guide": "docs/TESTING.md",
       "description": "Reviewed maintained-file/Markdown inventory, fingerprints, all local links and generated source/test/coverage catalogs.",
-      "sha256": "4a66c6b933f967aed4e1e593347d107694b3354333c2d82ad0e42135d2eeafc9"
+      "sha256": "c2aa8d1971ff5a2748c91fe45995a0619ad783869e76145ccffa245063f96061"
     },
     "scripts/fixture-server.py": {
       "area": "Scripts",
@@ -1675,7 +1677,7 @@
       "area": "Scripts",
       "guide": "docs/TESTING.md",
       "description": "Disposable Git-inventory regression checks for new/removed sources, Markdown review, fingerprints, dated links and generated coverage.",
-      "sha256": "de901f90f1efd48e43d76970123f03b303ced1bb6042bd7aa77a0288bfbb8070"
+      "sha256": "7af1910331449ad492600b5fcaba50a95605e9e07fe3bfe1faf07f5a1a81d0ac"
     },
     "scripts/tests/test_workflows.py": {
       "area": "Scripts",
@@ -1914,8 +1916,8 @@
     "android/app/src/main/java/net/wingress/mobivious/data/PlaybackStreams.kt": {
       "area": "Data and domain",
       "guide": "docs/PLAYBACK.md",
-      "description": "Select usable native HLS, DASH and progressive URLs for playback and clip preview without guessing absent streams.",
-      "sha256": "a90d9c40d7ef556f6024bbc2dc2d03f5da2b7800212347e94a37de80f296cb04"
+      "description": "Defines standard stream selection and the three local playback modes.",
+      "sha256": "bb645feb2c72c3e6831798b1c404eb9ff99fabb6c5080228ecbae0f8ab584b97"
     },
     "android/app/src/main/java/net/wingress/mobivious/data/TitleHashtags.kt": {
       "area": "Data and domain",
@@ -1928,6 +1930,168 @@
       "guide": "docs/TESTING.md",
       "description": "Metadata-only playback, download catalog, Unicode title hashtag, search error and revision-aware identity regressions.",
       "sha256": "f69998f39b132f6c073d458366c948a3f26aa24e5cfb57abb2d8fe1d7da23f35"
+    },
+    "android/app/src/test/java/net/wingress/mobivious/player/sabr/SabrProbe.kt": {
+      "area": "JVM tests",
+      "guide": "docs/SABR_PLAN.md",
+      "description": "JVM probe for metadata eligibility and cancellation around shared VISIONOS discovery.",
+      "sha256": "d89dba337ab8cf7e86f9f820a839e44bdf20f092f4108a7ca07e5499bcb0f206"
+    },
+    "android/app/src/test/java/net/wingress/mobivious/player/sabr/SabrProbeTest.kt": {
+      "area": "JVM tests",
+      "guide": "docs/SABR_PLAN.md",
+      "description": "Synthetic discovery, credential isolation, access failures, cancellation and opt-in live checks.",
+      "sha256": "71c5da8b0a55fdc9e7796063831468e1b19395a5a5ba194c06dbf5104f49b7ab"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrClient.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Serializes proxied SABR initialization and media loads, ownership checks, cancellation and bounded retries. Distinguishes proxy denial from transient load failure.",
+      "sha256": "06a256f978e52169c02e35ca7d69c24098977e8f8336af1d6e6305127b0c12a4"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrMp4.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Validates MP4 initialization and SIDX timing, sizes and sequence selection.",
+      "sha256": "525ca80527f25ab2e4d64b8b8335690e8bc37fb87729b779c4581cb10b5c3a52"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrRequest.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Encodes selected tracks, buffer state, cookies and context updates into SABR requests.",
+      "sha256": "08cd174bbb92af95d503b3d0c033c8e3147a37da4c2ae94c471491e952d45817"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrSession.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Transient SABR client context, codec and language metadata, format identities and streaming configuration.",
+      "sha256": "a2cf91643781c70a3e93f34ae01988a2277f27e4afddf7124e8c2092ddf77db7"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrWire.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Bounded protobuf fields and encoding for the supported SABR wire subset. Carries typed playback failure status.",
+      "sha256": "21a27afa0be44d7115354bfa8b0dc069f38eb10656ad0bc1011e8e3153f28b88"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/UmpReader.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Incremental UMP framing, media header routing, policy updates, redirects and terminal failures. Treats upstream protection responses as terminal.",
+      "sha256": "00454323d5c4854023f3c48c573bab38b81967ba723fc5a40fbfa7b34c9af9b7"
+    },
+    "android/app/src/test/java/net/wingress/mobivious/player/sabr/SabrMediaTest.kt": {
+      "area": "JVM tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Scoped proxy, cancellation, indexed timelines, buffered ranges, compatible renewal and opt-in live AAC, H.264 and VP9 decoding.",
+      "sha256": "53a9ac286aa4b90fd846501eaa2c9efb05071b13ac2fe44db9e5114c0a6d64f0"
+    },
+    "android/app/src/test/java/net/wingress/mobivious/player/sabr/UmpReaderTest.kt": {
+      "area": "JVM tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Interleaved UMP, invalid framing, MP4 indexing, format matching and control state fixtures.",
+      "sha256": "1eabf60cd9281bed58f3717539ba823fff372ce202faa0a36bfe8480be4835bf"
+    },
+    "android/app/src/test/resources/sabr-color.mp4": {
+      "area": "JVM tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Generated fragmented color video for deterministic SABR MP4 segment and index checks.",
+      "sha256": "1e0c59dad6df9e9963c0f21ff8e0c581b4974970a70d416111ec1e4fcb19fa74"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/PlaybackResolver.kt": {
+      "area": "Playback",
+      "guide": "docs/PLAYBACK.md",
+      "description": "Plans and resolves standard or proxied SABR playback by profile-local mode, distinguishing terminal access from recoverable failure.",
+      "sha256": "58a2a5ab889a0f3a43a5a8e6f0e850eaa1a83e10b95f832090e03e17c88d505f"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrMediaSource.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "In-memory adaptive timeline, cancellable Media3 segment loading, and final WebVTT cue timing.",
+      "sha256": "f9d61d157100667fae63305f1d810fe4a4a2043e1565d33075f058fd17ed781c"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrDiscovery.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Proxied VISIONOS session discovery and validation of format, language and codec metadata. Enforces upstream playability before choosing VOD or live transport.",
+      "sha256": "18cdd0c9cf4f0d1faf5690363a2eb8723aa09cb4e80e69a446fbe8ef1b1f5cb3"
+    },
+    "android/app/src/androidTest/assets/sabr-color.mp4": {
+      "area": "Android device tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Generated H.264 color frames packaged only with the instrumentation tests.",
+      "sha256": "1e0c59dad6df9e9963c0f21ff8e0c581b4974970a70d416111ec1e4fcb19fa74"
+    },
+    "android/app/src/androidTest/assets/sabr-silence.mp4": {
+      "area": "Android device tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Generated AAC silence for the local SABR device fixture.",
+      "sha256": "ee195fdef2c80e730d6f510fec511e8fe17b7124621ed99451c5022937e8e5b4"
+    },
+    "android/app/src/androidTest/java/net/wingress/mobivious/SabrFixture.kt": {
+      "area": "Android device tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Loopback UMP and live DASH fixtures, generated media, alternate audio, captions, renewal, access and playback-state recovery. Includes native playback, unavailable proxy and access response fixtures with request order.",
+      "sha256": "600fa7217ebf745ebd5bb19b09d552a8726a63db7fe67f599c76f7ffd6bba726"
+    },
+    "android/app/src/androidTest/java/net/wingress/mobivious/SabrPlaybackSmokeTest.kt": {
+      "area": "Android device tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Live and fixture playback, A/V synchronization, renewal, track and caption switching, independent clip preview, live window, history, SponsorBlock, PiP and notification controls. Verifies playback mode order and request counts, terminal access failures, fallback, and mode switching in preview.",
+      "sha256": "c54239a27f60539d1a22f382e5b03871c66564850f06dce623acc76c8c35b4d7"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrWebm.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "WebM time scaling, cue positions and cluster boundaries for indexed SABR tracks.",
+      "sha256": "bdbf3f15237ae680f8d9c7639f96f5a79093192e7c836540c9570f91633824ca"
+    },
+    "android/app/src/test/java/net/wingress/mobivious/player/sabr/SabrWebmTest.kt": {
+      "area": "JVM tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Scaled WebM cue positions, open last range, missing duration, truncation and ordering checks.",
+      "sha256": "026b82232bdbd18c633175f284be0a44b81ea6de5f96a18cbfa70d8164db3577"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/AdaptiveSession.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Indexed tracks and serialized segment loads with shared compatible renewal.",
+      "sha256": "d2334881dc524469ad012e3f53ad0cd6173b50d35ca46acc05c66d1dfea27196"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrTracks.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Media3 decoder capability checks and rendition selection by format identity, language and stable volume.",
+      "sha256": "635d4950dee51d4ce155b55e4d6e2ef857fa8fc95899107ff3ff4883d6169387"
+    },
+    "android/app/src/main/java/net/wingress/mobivious/player/sabr/LivePlayback.kt": {
+      "area": "Playback",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Live HLS and DASH manifest selection with instance-only proxy routing for playlists and segments.",
+      "sha256": "8f7b1bd3682016c889ac08e63ffe7ac94cbc590b73cf6e6dfb7910b5dc2da528"
+    },
+    "android/app/src/test/java/net/wingress/mobivious/player/sabr/SabrTracksTest.kt": {
+      "area": "JVM tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Rendition grouping, audio metadata, decoder capabilities, WebVTT final cue timing and live manifest/proxy constraints.",
+      "sha256": "4c954beaba1afee26170187c8430411f9663877fe6c6e78c833d3c77c5cf7acf"
+    },
+    "android/app/src/androidTest/assets/sabr-long-color.mp4": {
+      "area": "Android device tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Generated 120-second H.264 fixture with five-second indexed fragments.",
+      "sha256": "3580469248c9c8d7be8d4ca955863fc431fda50608fed5d3a7d7d531275343be"
+    },
+    "android/app/src/androidTest/assets/sabr-long-silence.mp4": {
+      "area": "Android device tests",
+      "guide": "docs/SABR_PROTOCOL.md",
+      "description": "Generated 120-second AAC fixture for alternate audio across renewal.",
+      "sha256": "bdabebe823d37693d7470ccd4b413f6232d2484700fadd2ee7ee723976409cbd"
+    },
+    "android/app/src/test/java/net/wingress/mobivious/player/sabr/PlaybackPlanTest.kt": {
+      "area": "JVM tests",
+      "guide": "docs/PLAYBACK.md",
+      "description": "Playback resolution order, one attempt per path, terminal access and restriction failures, notices and cancellation.",
+      "sha256": "b9ce2862ebc6b033913fe06883d7d49ab62145453bf944229280fe92e593333f"
     }
   },
   "reviewedSourceState": "Music playback and patch release updates; current acceptance evidence and limitations are recorded in VERIFICATION.md.",

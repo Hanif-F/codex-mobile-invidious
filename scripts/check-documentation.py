@@ -46,7 +46,7 @@ def source_catalog(files):
     ]
     groups = {}
     for path, entry in sorted(files.items()):
-        if '/src/test/' in path or '/src/androidTest/' in path:
+        if path.endswith('.kt') and ('/src/test/' in path or '/src/androidTest/' in path):
             continue
         groups.setdefault(entry['area'], []).append((path, entry))
     for group, entries in groups.items():
@@ -93,7 +93,7 @@ def test_catalog(files):
              'acceptance gaps until executed on a supported target.', '']
     total = 0
     for suite, title in [('test', 'JVM tests'), ('androidTest', 'Android device tests')]:
-        entries = [(p, e) for p, e in sorted(files.items()) if f'/src/{suite}/' in p]
+        entries = [(p, e) for p, e in sorted(files.items()) if f'/src/{suite}/' in p and p.endswith('.kt')]
         lines += [f'## {title}', '']
         for path, entry in entries:
             source = (ROOT / path).read_text()

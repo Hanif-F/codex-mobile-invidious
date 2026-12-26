@@ -59,6 +59,7 @@ verified as Mobivious-owned websites; selection is manual. See
 | Autoplay next video / `continueAutoplay` | `continue_autoplay` | true | Successors play automatically when this OR opened-video autoplay is true. Shared. |
 | Loop / `videoLoop` | `video_loop` | false | Initial Repeat One; clips initially repeat independently. Shared. |
 | Audio only / `listen` | `listen` | false | Disable video tracks when opening media. Shared. |
+| Playback mode | local `playback.mode` | Automatic | Automatic, Prefer SABR or Companion only, profile-local. Applies on the next online resolution or explicit Retry. |
 | Proxy streams / `local` | `local` | true | Ask the instance to proxy streams. Shared. |
 | Speed | `speed` | 1 | 0.25–2 inclusive; UI offers quarter steps. Shared. |
 | Seek interval / `seekSeconds` | `seek_seconds` | 10 | 5, 10, 20 or 30 video seconds. Shared; applies to the next seek without reopening playback. |

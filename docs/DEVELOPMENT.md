@@ -84,7 +84,7 @@ authoritative after a dependency update.
 | Activity Compose | 1.12.3; activity/UI integration. |
 | Lifecycle Runtime Compose | 2.10.0; lifecycle-aware collection. AndroidViewModel is hosted by the activity. |
 | Media3 | 1.9.3; ExoPlayer, DASH/HLS, sessions, PlayerView and Transformer. |
-| OkHttp / MockWebServer | 4.12.0; application HTTP / JVM contract fixtures. |
+| OkHttp / MockWebServer | 4.12.0; application HTTP / JVM and Android SABR contract fixtures. |
 | Coil Compose | 2.7.0; images and caching. |
 | Coroutines Android | 1.10.2; asynchronous work and state flows. |
 | WindowManager | 1.5.1; opaque fold/hinge layout policy. |

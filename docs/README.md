@@ -26,6 +26,7 @@ baseline and records later feature updates with evidence in
 | Find every setting, its default and save scope | [Settings reference](SETTINGS.md) |
 | Understand requests and instance requirements | [API and compatibility](API.md) |
 | Work on playback, queues, tracks or gestures | [Playback system](PLAYBACK.md) |
+| Implement native SABR playback | [Phased implementation plan](SABR_PLAN.md) · [Protocol and media probe](SABR_PROTOCOL.md) |
 | Work on accounts, subscriptions, history, playlists, clips or downloads | [Library and account systems](LIBRARY.md) |
 | Understand persistence, isolation and privacy | [Storage and security](STORAGE_AND_SECURITY.md) |
 | Understand current layouts, accessibility, theme or player controls | [UI system](UI.md) |

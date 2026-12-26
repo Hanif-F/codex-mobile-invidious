@@ -49,13 +49,16 @@ class CaptionsSmokeTest {
         until { var next: MainActivity? = null; ui { next = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().firstOrNull { it !== old } }; if (next != null) activity = next!!; next != null }
         until { vm.controller.value != null }; if (active) ready()
     }
-    private fun visibleMagenta(tag: String = "player-surface", minimum: Int = 100) {
+    private fun magentaPixels(tag: String): Int {
         val pixels = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
         var count = 0
         for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
             val p = pixels[x,y]; if (p.red > .7f && p.green < .4f && p.blue > .7f) count++
         }
-        assertTrue("Decoded captions must paint visible text, not just select a track", count > minimum)
+        return count
+    }
+    private fun visibleMagenta(tag: String = "player-surface", minimum: Int = 100) {
+        assertTrue("Decoded captions must paint visible text, not just select a track", magentaPixels(tag) > minimum)
     }
     private fun captionPixelsDisappearWhenDisabled() {
         val on = compose.onNodeWithTag("player-surface").captureToImage().toPixelMap()
@@ -206,7 +209,9 @@ class CaptionsSmokeTest {
             }
             return text
         }
-        until { previewCues().contains("ENGLISH CAPTION") }; visibleMagenta("clip-preview"); captureWatchScreenshot("caption-clip-preview")
+        // PlayerView receives cues before the Android view draws the styled glyphs.
+        compose.waitUntil(5_000) { previewCues().contains("ENGLISH CAPTION") && magentaPixels("clip-preview") > 100 }
+        captureWatchScreenshot("caption-clip-preview")
         ui { vm.closeClipEditor() }
     }
 }

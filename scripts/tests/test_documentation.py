@@ -15,6 +15,8 @@ SPEC = importlib.util.spec_from_file_location('documentation_checker', SCRIPT)
 checker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checker)
 COVERAGE_CATALOG = checker.coverage_catalog
+TEST_CATALOG = checker.test_catalog
+SOURCE_CATALOG = checker.source_catalog
 
 
 class DocumentationTest(unittest.TestCase):
@@ -57,6 +59,15 @@ class DocumentationTest(unittest.TestCase):
         with patch('sys.argv', arguments), redirect_stdout(output), redirect_stderr(output):
             code = checker.main()
         return code, output.getvalue()
+
+    def test_binary_fixture_is_cataloged_without_reading_as_kotlin(self):
+        path = 'android/app/src/test/resources/video.mp4'
+        fixture = self.root / path
+        fixture.parent.mkdir(parents=True)
+        fixture.write_bytes(b'\xff')
+        files = {path: dict(area='JVM tests', description='Local video', guide='docs/guide.md')}
+        self.assertIn(path, SOURCE_CATALOG(files))
+        self.assertNotIn(path, TEST_CATALOG(files))
 
     def test_new_markdown_requires_review_registration_even_during_refresh(self):
         (self.root / 'docs/new.md').write_text('# New document\n')

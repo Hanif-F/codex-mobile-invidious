@@ -10,6 +10,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import java.net.URL
 import net.wingress.mobivious.data.AccountPreferences
+import net.wingress.mobivious.data.PlaybackMode
 import net.wingress.mobivious.data.SessionStore
 import net.wingress.mobivious.data.AccentPreset
 import net.wingress.mobivious.data.DeviceProfile
@@ -320,6 +321,39 @@ class SettingsSmokeTest {
         option("Auto").performClick(); save("Playback")
         assertEquals("auto", state().getJSONObject("preferences").getString("video_codec"))
     }
+    @Test fun playbackModePersistsPerProfile() {
+        fun choose(expected: PlaybackMode, next: PlaybackMode) {
+            open("Playback")
+            compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Playback mode"))
+            compose.onNodeWithText("Playback mode").performClick()
+            compose.onNode(hasText(expected.label) and hasAnyAncestor(isPopup())).assertIsSelected()
+            compose.onNode(hasText(next.label) and hasAnyAncestor(isPopup())).performClick()
+            save("Playback")
+        }
+        val guest = activity.model.api.context()
+        val store = activity.model.store
+        val original = store.playbackMode()
+        try {
+            store.playbackMode(PlaybackMode.AUTOMATIC)
+            choose(PlaybackMode.AUTOMATIC, PlaybackMode.PREFER_SABR)
+            recreate()
+            assertEquals(PlaybackMode.PREFER_SABR, SessionStore(activity).playbackMode())
+            assertEquals(PlaybackMode.AUTOMATIC, store.playbackMode(guest.copy(server = "https://other.example")))
+            compose.runOnUiThread { activity.model.action { activity.model.login("Fixture", "transient-password") } }
+            until { activity.model.account.value != null && activity.model.tab == "You" && !activity.model.accountBusy.value }
+            val accountMode = store.playbackMode()
+            try {
+                val before = state().getJSONObject("preferences").toString()
+                choose(accountMode, PlaybackMode.COMPANION_ONLY)
+                assertEquals(PlaybackMode.COMPANION_ONLY, SessionStore(activity).playbackMode())
+                assertEquals(PlaybackMode.PREFER_SABR, store.playbackMode(guest))
+                assertEquals(before, state().getJSONObject("preferences").toString())
+            } finally { store.playbackMode(accountMode) }
+        } finally {
+            compose.runOnUiThread { store.save(null); store.playbackMode(original) }
+        }
+    }
+
     @Test fun preferredAudioSavesForGuestsAndAccountsAndRetainsFailedEdits() {
         fun option(label: String) = compose.onNode(hasText(label) and hasAnyAncestor(isPopup()))
         open("Playback")

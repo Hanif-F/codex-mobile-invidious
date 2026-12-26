@@ -8,11 +8,11 @@ The current guides describe Mobivious **0.13.9** (version code **39**). This rep
 
 | Maintained files | Count |
 | --- | ---: |
-| Main application Kotlin | 126 |
-| JVM test Kotlin | 50 |
-| Android device test/support Kotlin | 83 |
-| Build, benchmark, resources, scripts, deployment and repository support | 58 |
-| **Total** | **317** |
+| Main application Kotlin | 139 |
+| JVM test Kotlin | 57 |
+| Android device test/support Kotlin | 85 |
+| Build, benchmark, resources, scripts, deployment and repository support | 63 |
+| **Total** | **344** |
 
 Every maintained file has a reviewed SHA-256 fingerprint, responsibility and owning guide in `coverage.json`. The source map indexes implementations; the test catalog lists every declared JVM/device test and explicit Ignore.
 
@@ -26,7 +26,7 @@ Ignored builds, caches, IDE files, SDK paths, fixture media and release artifact
 
 ## Verification and freshness
 
-`python3 scripts/check-documentation.py` checks inventory completeness, guide assignments, reviewed fingerprints and all three generated catalogs. It checks local file links in **all 21 repository Markdown documents**, including the cleanup report. Remote URLs and Markdown section anchors are outside this local check.
+`python3 scripts/check-documentation.py` checks inventory completeness, guide assignments, reviewed fingerprints and all three generated catalogs. It checks local file links in **all 23 repository Markdown documents**, including the cleanup report. Remote URLs and Markdown section anchors are outside this local check.
 
 After reviewing changed sources and updating their guides, run `python3 scripts/check-documentation.py --refresh`, then the checker without refresh. New sources and documents require explicit inventory registration first. [Testing](../TESTING.md#documentation-checks) explains the review workflow.
 

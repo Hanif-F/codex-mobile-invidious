@@ -85,6 +85,11 @@ class SessionStore(context: Context) : PlaybackSyncStore, LocalPlaybackPositions
         get() = profiles.value(positionContext(), "pip") as? Boolean ?: true
         set(value) = pip(value, positionContext())
     @Synchronized fun pip(value: Boolean, context: ApiContext) { current(context); profiles.write(context, "pip", value) }
+    fun playbackMode(context: ApiContext = positionContext()) =
+        PlaybackMode.saved(profiles.value(context, "playback.mode") as? String)
+    @Synchronized fun playbackMode(value: PlaybackMode, context: ApiContext = positionContext()) {
+        current(context); profiles.write(context, "playback.mode", value.key)
+    }
     fun trendingCategory(context: ApiContext) = TrendingCategory.saved(profiles.value(context, "discovery.category") as? String)
     @Synchronized fun trendingCategory(context: ApiContext, value: TrendingCategory) {
         current(context); profiles.write(context, "discovery.category", value.apiValue)

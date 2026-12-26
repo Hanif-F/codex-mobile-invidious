@@ -206,6 +206,17 @@ needed, `/api/manifest/dash/id/:id?local=…`. These are media transport, withou
 account API bearer. Clip creation/editing constraints and download/export behavior
 are described in [Library](LIBRARY.md).
 
+For metadata-only online video, the shared Android resolver can also make
+a scoped player request through the instance's existing `/proxy` route.
+It reads transient VISIONOS discovery fields, and for on-demand playback
+posts protobuf requests and reads UMP fragments from `/proxy/videoplayback`.
+The live path requests HLS or DASH manifests and segments through the same
+proxy. Only the selected instance receives its own credentials. Upstream
+header parameters contain the protocol headers, with no instance credentials.
+The local Android playback mode has no corresponding server preference field.
+Proxy disabling and instance access rules are enforced. See
+[SABR protocol](SABR_PROTOCOL.md) for the wire format and measured limits.
+
 ## RSS and XML
 
 | Method/path | Use |

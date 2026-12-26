@@ -1,6 +1,7 @@
 package net.wingress.mobivious.ui
 
 import net.wingress.mobivious.player.QueueRepeat
+import net.wingress.mobivious.player.CodecAwareTrackSelector
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -56,7 +57,7 @@ import coil.request.ImageRequest
 import coil.size.Size as CoilSize
 import kotlinx.coroutines.delay
 import net.wingress.mobivious.data.*
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import net.wingress.mobivious.player.sabr.*
 import net.wingress.mobivious.R
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -284,7 +285,8 @@ private fun clippedDate(clip: Clip): String = DisplayFormats.timestamp(clip.crea
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
-    val player = remember(editor.occurrence) { ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(
+    val selector = remember(editor.occurrence) { CodecAwareTrackSelector(context) }
+    val player = remember(editor.occurrence) { ExoPlayer.Builder(context).setTrackSelector(selector).setMediaSourceFactory(DefaultMediaSourceFactory(androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(
             vm.access.client(okhttp3.OkHttpClient.Builder().followSslRedirects(false).build()) { editor.context ?: vm.api.context() })
         .setUserAgent("Mobivious/${net.wingress.mobivious.BuildConfig.VERSION_NAME}"))).build().apply {
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
@@ -294,7 +296,17 @@ private fun clippedDate(clip: Clip): String = DisplayFormats.timestamp(clip.crea
         } }
     var error by remember { mutableStateOf<String?>(null) }
     var playing by remember { mutableStateOf(false) }
-    val stream = editor.details?.playbackStream(editor.context?.server.orEmpty(), net.wingress.mobivious.BuildConfig.ALLOW_FIXTURE_HTTP)
+    var retry by remember(player) { mutableIntStateOf(0) }
+    val edits by vm.preferenceSaves.edits.collectAsStateWithLifecycle()
+    val mode = remember(editor.context, editor.startMs, editor.endMs, retry, edits[PlaybackMode.SAVE_KEY]) {
+        editor.context?.let { vm.store.playbackMode(it) }
+    }
+    val plan = remember(player, editor.details, editor.context, mode, retry) {
+        val owner = editor.context
+        if (owner == null || mode == null) null else editor.details?.let { PlaybackPlan(it, owner.server, mode) }
+    }
+    val unavailable = (plan?.immediate as? PlaybackResolution.Failure)?.message
+    var previewEnabled by remember(plan) { mutableStateOf(plan?.immediate is PlaybackResolution.Standard) }
     DisposableEffect(player, lifecycle) {
         val listener = object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) { player.pause(); error = InstanceAccess.failure(e)?.message ?: "Preview could not play. Check the connection and retry." }
@@ -305,26 +317,38 @@ private fun clippedDate(clip: Clip): String = DisplayFormats.timestamp(clip.crea
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); player.removeListener(listener); player.release() }
     }
-    LaunchedEffect(player, editor.startMs, editor.endMs, editor.validRange, stream) {
-        player.pause(); player.clearMediaItems(); error = null
-        if (!editor.validRange) return@LaunchedEffect
+    LaunchedEffect(player, editor.startMs, editor.endMs, editor.validRange, plan) {
+        player.pause(); player.clearMediaItems(); error = null; previewEnabled = plan?.immediate is PlaybackResolution.Standard
+        if (!editor.validRange || unavailable != null || plan == null) return@LaunchedEffect
         delay(120)
         val details = editor.details ?: return@LaunchedEffect
-        val server = editor.context?.server ?: return@LaunchedEffect
+        val owner = editor.context ?: return@LaunchedEffect
+        val server = owner.server
         val currentText = vm.controller.value?.trackSelectionParameters
         val preferredCaption = PreferenceRules.caption(vm.preferences.value.captions, details.captions)
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, currentText?.disabledTrackTypes?.contains(C.TRACK_TYPE_TEXT) ?: (preferredCaption == null))
             .setPreferredTextLanguage(currentText?.preferredTextLanguages?.firstOrNull() ?: preferredCaption?.language).build()
         val local = vm.queue.value.effective(vm.preferences.value).local
-        if (stream == null) { error = details.notice.ifBlank { NO_NATIVE_STREAM }; return@LaunchedEffect }
-        val uri = stream.url.toHttpUrlOrNull()!!.newBuilder().setQueryParameter("local", local.toString()).build().toString()
-        val item = MediaItem.Builder().setUri(uri)
-            .setMimeType(when (stream.kind) { StreamKind.HLS -> MimeTypes.APPLICATION_M3U8; StreamKind.DASH -> MimeTypes.APPLICATION_MPD; StreamKind.PROGRESSIVE -> MimeTypes.VIDEO_MP4 })
+        val resolution = plan.resolve {
+            resolveSabr(context.applicationContext, vm.api, vm.access, owner, details) { vm.api.context() == owner }
+        }
+        if (resolution is PlaybackResolution.Failure) {
+            previewEnabled = resolution.retryable
+            error = resolution.message
+            return@LaunchedEffect
+        }
+        if (vm.api.context() != owner) return@LaunchedEffect
+        if (resolution is PlaybackResolution.Sabr) {
+            val queue = vm.queue.value
+            selector.configure(queue.videoSelection)
+            selector.configureAudio(queue.audioSelection)
+        }
+        val item = resolution.configure(MediaItem.Builder(), local)
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(editor.startMs).setEndPositionMs(editor.endMs).build())
             .setSubtitleConfigurations(details.captions.map { track -> MediaItem.SubtitleConfiguration.Builder(resolved(server, track.url).toUri())
                 .setMimeType(MimeTypes.TEXT_VTT).setLanguage(track.language).setLabel(track.label).build() }).build()
-        player.setMediaItem(item); player.prepare()
+        resolution.install(player, item, 0); player.prepare(); previewEnabled = true
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -336,16 +360,16 @@ private fun clippedDate(clip: Clip): String = DisplayFormats.timestamp(clip.crea
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Preview selected range", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(enabled = editor.validRange && !editor.busy && stream != null, onClick = {
+            TextButton(enabled = editor.validRange && !editor.busy && previewEnabled, onClick = {
+                if (error != null) { retry++; return@TextButton }
                 if (player.mediaItemCount == 0) return@TextButton
                 focus.clearFocus(); keyboard?.hide()
-                if (error != null) { error = null; player.prepare() }
                 if (playing) player.pause() else { player.seekTo(0); player.play() }
             }, modifier = Modifier.testTag("clip-preview-toggle")) {
-                Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Text(if (playing) "Pause" else "Preview")
+                Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Text(if (error != null && previewEnabled) "Retry" else if (playing) "Pause" else "Preview")
             }
         }
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        (unavailable?.takeIf { editor.validRange } ?: error)?.let { Text(it, Modifier.testTag("clip-preview-error"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
     }
 }
 

@@ -64,10 +64,9 @@ existing compact layout; minimizing does not discard progress.
    A source-only launch requires an eligible source occurrence.
 3. It fetches VideoDetails, checks clip bounds/upcoming state and resolves media
    URLs against the selected origin. Stream preference is HLS, then DASH, then
-   progressive fallback. If the API provides no usable stream URL, playback offers
-   Retry with an explanation that the instance may require Companion. SABR-only
-   browser playback does not supply a native stream. Clip preview uses the same
-   URL selection. A refused instance manifest offers a metadata retry.
+   progressive fallback. The playback mode determines when the shared resolver attempts
+   instance-proxied SABR discovery. Clip preview uses the same policy. When no
+   eligible path supplies playable media, playback displays the cause and Retry. A refused instance manifest offers a metadata retry.
    Hashtags in the expanded watch title open native hashtag results.
 4. Effective preferences combine defaults, link overrides and carried modes.
    Captions are configured as VTT; metadata contains occurrence identity and
@@ -75,6 +74,33 @@ existing compact layout; minimizing does not discard progress.
 5. It chooses start position, installs media, configures supported track policy,
    prepares and applies playing intent. Optional DeArrow/AI/segment work can run
    independently. The queue snapshot feeds UI and system metadata.
+
+**SABR playback**
+
+The Playback mode setting applies to online resolution and is stored for the
+active account or guest and instance on this device.
+
+| Mode | Resolution behavior |
+| --- | --- |
+| Automatic (default) | HLS, DASH, then progressive if a usable native stream exists. Otherwise discover SABR. |
+| Prefer SABR | Discover SABR first, with native streams as fallback for an unsupported or unavailable path. |
+| Companion only | HLS, DASH, then progressive. Do not send SABR discovery requests. |
+
+An access or protection failure is terminal for that resolution. Explicit
+Retry can resolve a new session after the problem is addressed. Downloads
+still use the native catalog. The experimental path was verified on an
+isolated instance before enabling Automatic by default.
+
+The queue and clip preview resolve independently off the main thread. For on-demand video,
+a local timeline derived from MP4 or WebM indexes lets Media3 schedule
+and extract fragments. The available codec and quality choices depend on
+the device decoders. For live broadcasts the resolver prefers an HLS
+manifest, then DASH. Media3 loads these through the same instance and
+maintains the live window. The
+`sabr://` addresses identify local resources. Only the instance proxy receives
+the SABR requests. Signed media URLs and session state stay out of media
+metadata. A renewal must preserve initialization bytes, segment timing and
+sizes. Explicit Retry starts a new resolution.
 
 Start precedence includes explicit position/time, bounded-link start, then saved
 resume as applicable. Saved resume within 20 seconds of the end restarts at zero.

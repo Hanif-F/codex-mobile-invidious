@@ -11,6 +11,7 @@ import net.wingress.mobivious.MobiviousApplication
 import net.wingress.mobivious.data.*
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.UUID
+import net.wingress.mobivious.player.sabr.*
 
 /** All player loading and queue work belongs to the service, on its main scope. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -165,10 +166,13 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
             } }
         }
     }
+    private fun stopSabr() {
+        if (player.currentMediaItem?.localConfiguration?.uri?.scheme == "sabr") player.stop()
+    }
     fun startDownload(id: String) {
         val record = app.downloads.find(id) ?: return
         beforeChange(); job?.cancel(); selection = null; accessSelection = null; decoderError = false
-        player.pause()
+        player.pause(); stopSabr()
         if (prefsContext != app.api.context()) prefs = app.store.initialPreferences()
         prefsContext = app.api.context()
         baseRepeat = QueueRepeat.OFF; mixContinuations.clear()
@@ -205,7 +209,7 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
         }
         val syncSettings = app.playbackSync.settings(context)
         val snapshot = if (fresh) null else capture()
-        beforeChange(); player.pause()
+        beforeChange(); player.pause(); stopSabr()
         update(state.copy(currentKey = entry.key, details = details, loading = true, error = null,
             videoSelection = VideoSelection(occurrence = entry.key), audioSelection = AudioSelection(occurrence = entry.key)))
         trackSelector.configure(state.videoSelection)
@@ -228,7 +232,7 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
     fun start(id: String, source: String? = null, index: Int? = null, seconds: Long? = null,
         audio: Boolean = false, paused: Boolean = false, sourceSeed: String? = null, linkPlayback: LinkPlayback? = null, clip: Clip? = null) {
         beforeChange(); job?.cancel(); selection = null; accessSelection = null; decoderError = false; mixContinuations.clear()
-        player.pause()
+        player.pause(); stopSabr()
         val context = app.api.context()
         if (prefsContext != context) { prefs = app.store.initialPreferences(); prefsContext = context }
         requestedPlayWhenReady = !paused && (clip != null || (linkPlayback?.options?.autoplay ?: prefs.autoplay))
@@ -325,7 +329,7 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
         else selection = null
         requestedPlayWhenReady = playing
         decoderError = false
-        beforeChange(); player.pause()
+        beforeChange(); player.pause(); stopSabr()
         update(state.copy(currentKey = entry.key, details = null, loading = true, error = null))
         if (!fresh && !sameOccurrence) {
             val version = settingsVersion
@@ -341,8 +345,21 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
         }
         val prefs = state.effective(this.prefs)
         app.aiFilter.configure(prefs.aiFilter)
-        val details = app.api.video(entry.video.id, prefs.local, entry.linkPlayback?.options?.region, context)
-        app.aiFilter.ensure(details.recommendations.map { it.channelId }, prefs.aiFilter.active(AiPageGroup.RECOMMENDATIONS))
+        val metadataDetails = app.api.video(entry.video.id, prefs.local, entry.linkPlayback?.options?.region, context)
+        app.aiFilter.ensure(metadataDetails.recommendations.map { it.channelId }, prefs.aiFilter.active(AiPageGroup.RECOMMENDATIONS))
+        update(state.copy(details = metadataDetails))
+        require(metadataDetails.upcoming != true || metadataDetails.video.live) { metadataDetails.notice.ifBlank { "This video is upcoming. Retry when it starts." } }
+        fun current() = valid(token, context) && state.currentKey == entry.key
+        val resolution = PlaybackPlan(metadataDetails, context.server, app.store.playbackMode(context))
+            .resolve { resolveSabr(app, app.api, app.access, context, metadataDetails, ::current) }
+        currentCoroutineContext().ensureActive()
+        if (!current()) throw CancellationException("Playback replaced")
+        if (resolution is PlaybackResolution.Failure) throw resolution.access ?: java.io.IOException(resolution.message)
+        // Without Companion, the instance may return a zero length for a playable VOD.
+        // Resolve its indexed duration before validating clips, link bounds and resume positions.
+        val details = if (resolution is PlaybackResolution.Sabr && metadataDetails.video.duration == 0L)
+            metadataDetails.copy(video = metadataDetails.video.copy(duration = resolution.source.durationMs / 1000))
+        else metadataDetails
         entry.clip?.let { clip ->
             require(!details.video.live && details.upcoming != true && details.video.duration in 1..Long.MAX_VALUE / 1000 &&
                 clip.endMs <= details.video.duration * 1000 && clip.startMs >= 0 && clip.endMs > clip.startMs) {
@@ -358,11 +375,6 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
         check(token, context)
         val base = context.server.toHttpUrlOrNull()!!
         fun resolve(url: String) = url.takeIf { it.isNotBlank() }?.let(base::resolve)?.takeIf { it.isHttps || net.wingress.mobivious.BuildConfig.ALLOW_FIXTURE_HTTP && it.host in listOf("10.0.2.2", "127.0.0.1", "localhost") }?.toString().orEmpty()
-        require(details.upcoming != true || details.video.live) { details.notice.ifBlank { "This video is upcoming. Retry when it starts." } }
-        val stream = requireNotNull(details.playbackStream(context.server, net.wingress.mobivious.BuildConfig.ALLOW_FIXTURE_HTTP)) {
-            details.notice.ifBlank { NO_NATIVE_STREAM }
-        }
-        val uri = stream.url.toHttpUrlOrNull()!!.newBuilder().setQueryParameter("local", prefs.local.toString()).apply { entry.linkPlayback?.options?.region?.let { setQueryParameter("region", it) } }.build().toString()
         val metadata = MediaMetadata.Builder().setTitle(displayTitle(details.video, entry.key, entry.clip?.title)).setArtist(details.video.author)
             .setArtworkUri(if (artworkHidden(details.video, entry.key)) null else Uri.parse(resolve(details.video.thumbnail))).setExtras(Bundle().apply {
                 putString("occurrence", entry.key); putBoolean("clip", entry.clip != null); putBoolean("history", entry.clip == null && context.account != null && prefs.watchHistory); putBoolean("savePosition", entry.clip == null && prefs.savePosition)
@@ -372,8 +384,8 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
                 putString("sponsorblock", prefs.sponsorBlock.effective(details.video.channelId).json().toString())
             }).build()
         val caption = PreferenceRules.caption(prefs.captions, details.captions)
-        val item = MediaItem.Builder().setMediaId(entry.video.id).setUri(uri).setMediaMetadata(metadata)
-            .setMimeType(when (stream.kind) { StreamKind.HLS -> MimeTypes.APPLICATION_M3U8; StreamKind.DASH -> MimeTypes.APPLICATION_MPD; StreamKind.PROGRESSIVE -> MimeTypes.VIDEO_MP4 })
+        val item = resolution.configure(MediaItem.Builder().setMediaId(entry.video.id).setMediaMetadata(metadata),
+            prefs.local, entry.linkPlayback?.options?.region)
             .setSubtitleConfigurations(details.captions.map { track ->
                 val captionUrl = resolve(track.url).toHttpUrlOrNull()?.newBuilder()?.apply { entry.linkPlayback?.options?.region?.let { setQueryParameter("region", it) } }?.build()?.toString().orEmpty()
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(captionUrl))
@@ -399,7 +411,7 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
         val start = if (positionMs != null) positionMs else if (seconds != null) PlaybackRules.resume(saved, details.video.duration, seconds) * 1000
             else if (fresh || !sameOccurrence) bounded?.startMs ?: PlaybackRules.resume(saved, details.video.duration, null) * 1000
             else PlaybackRules.resume(saved, details.video.duration, null) * 1000
-        player.setMediaItem(clippedItem, if (entry.clip != null) (positionMs ?: 0).coerceIn(0, entry.clip.durationMs)
+        resolution.install(player, clippedItem, if (entry.clip != null) (positionMs ?: 0).coerceIn(0, entry.clip.durationMs)
             else LinkPlaybackRules.seek(start, details.video.duration.takeIf { it in 1..Long.MAX_VALUE / 1000 }?.times(1000) ?: 0, bounded?.endMs))
         player.prepare(); player.playWhenReady = playing
         update(state.copy(items = state.items.map { if (it.key == entry.key) it.copy(video = details.video.copy(indexId = it.video.indexId, playlistIndex = it.sourceIndex)) else it }, details = details, loading = false, error = null))

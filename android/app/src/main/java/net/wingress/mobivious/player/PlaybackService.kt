@@ -359,8 +359,13 @@ class PlaybackService : MediaSessionService() {
             player.currentMediaItem?.mediaMetadata?.extras?.getString("occurrence") != state.currentKey) return
         val stage = lastLoadFailure?.takeIf { load -> generateSequence(error as Throwable) { it.cause }.take(8).any { it === load.first } }?.second ?: lastLoadStage
         recoveryDiagnostic = BufferRecoveryPolicy.diagnostic(state.current?.video?.id.orEmpty(), error, stage)
-        val streamed = state.current?.downloadId == null && player.currentMediaItem?.localConfiguration?.uri?.scheme in listOf("https", "http")
-        if (BufferRecoveryPolicy.eligible(error, streamed, stage)) {
+        val uri = player.currentMediaItem?.localConfiguration?.uri
+        val proxiedLive = uri?.scheme == "sabr" && uri.path == "/live"
+        val streamed = state.current?.downloadId == null && (proxiedLive || uri?.scheme in listOf("https", "http"))
+        val transientSabr = player.currentMediaItem?.localConfiguration?.uri?.scheme == "sabr" &&
+            generateSequence(error as Throwable) { it.cause }.take(8)
+                .filterIsInstance<net.wingress.mobivious.player.sabr.SabrFailure>().any { it.transient }
+        if (BufferRecoveryPolicy.eligible(error, streamed || transientSabr, stage)) {
             if (!recovery.recovering) recoverySnapshot = bufferSnapshot().let {
                 if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) it.copy(live = true) else it
             }
@@ -370,6 +375,7 @@ class PlaybackService : MediaSessionService() {
             Log.i("MobiviousRecovery", "$recoveryDiagnostic outcome=ineligible")
         }
         queue.playerError(if (state.current?.downloadId != null) "Offline playback failed. Check the downloaded files or retry the download."
+            else if (proxiedLive) "Live playback failed. Retry to refresh the broadcast through this instance."
             else if (BufferRecoveryPolicy.manifestUnavailable(error, stage)) "The instance refused the media manifest. Companion may be unavailable. Retry to refresh the stream."
             else "Playback failed. Retry to refresh the stream.")
     }

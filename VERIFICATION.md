@@ -1,6 +1,311 @@
 # Focused implementation verification
 
 
+## Phase 5 rollout acceptance — 27 December 2026
+
+**All five phases accepted for the supported and tested configurations.**
+Android base `6c6f288`, sibling `c66f78dd`. The Android Playback mode is
+profile-local (`playback.mode`), defaults to Automatic and has Prefer SABR
+and Companion only alternatives. The main player and independent preview
+share the resolution policy. Existing streams have priority in Automatic.
+Prefer SABR permits standard fallback after unsupported or unavailable
+discovery. Upstream protection and playability restrictions, metadata
+access errors and instance denial stop resolution. Retry applies the current
+mode without restarting. No server preference field, server code, Companion
+configuration or release signing workflow was changed. Release behavior
+uses the same resolver, and no release APK was built or distributed.
+
+The five-case initial device batch passed four tests. The final Retry
+request-count assertion read the queue before the new standard request.
+Updating the test to wait for the correct media ID and actual stream
+request resolved the race. The full final device run passed **44 of 44
+cases with no skips** on the isolated API 37 emulator, including mode
+ordering and request counts, account and instance isolation, recreation,
+Companion recovery, proxy denial, both paths failing, independent preview,
+caption drawing, ordinary HLS/DASH playback, download playback, verification
+while paused, buffer recovery, codec and alternate audio switches, live HLS,
+loopback live DASH, clip bounds, SponsorBlock, history, PiP, notification
+controls and duplicate occurrences. The on-demand VOD and live camera
+used the temporary Companion-free sibling instance. The live long-form
+protection failure remains documented in the Phase 4 report.
+
+From the root, final device command:
+
+```sh
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.SabrPlaybackSmokeTest#playbackModesRespectOrderAndAccess,net.wingress.mobivious.SabrPlaybackSmokeTest#preferSabrPreviewIgnoresStandardWhenAvailable,net.wingress.mobivious.SettingsSmokeTest#playbackModePersistsPerProfile,net.wingress.mobivious.ClipsSmokeTest#metadataWithoutStreamsDisablesClipPreviewUntilSourceReturns,net.wingress.mobivious.AppSmokeTest#missingNativeStreamsShowActionableErrorAndRetryWhenCompanionReturns,net.wingress.mobivious.AppSmokeTest#refusedInstanceManifestOffersMetadataRetry,net.wingress.mobivious.AppSmokeTest#hlsExplicitResumeCaptionsAndAudioOnly,net.wingress.mobivious.InstanceAccessSmokeTest#requiredSignInDuringPlaybackRetainsThePausedPlayerUntilExplicitRetry,net.wingress.mobivious.BufferRecoverySmokeTest,net.wingress.mobivious.ClipsSmokeTest#clipBoundsSurviveBufferRefreshFullscreenMiniPlayerAndBackground,net.wingress.mobivious.ClipsSmokeTest#notificationsClampToTheClipAndLegacyFailuresNeverOpenFullVideo,net.wingress.mobivious.CaptionsSmokeTest#clipPreviewInheritsSelectedLanguageAndUsesTheSharedStyle,net.wingress.mobivious.SponsorBlockSmokeTest#serviceBackgroundAudioPipAndStaleCommands,net.wingress.mobivious.QueueLibrarySmokeTest#duplicateOccurrencesAutomaticAdvanceAndRepeatAll,net.wingress.mobivious.WatchedIndicatorsSmokeTest#guestsUseLocalProgressOnlyWhenResumeIsEnabled,net.wingress.mobivious.AppSmokeTest#accountBrowsingAndServicePlayback,net.wingress.mobivious.StreamControlsSmokeTest#savedQualityDefaultsSelectActualSupportedTracks,net.wingress.mobivious.StreamControlsSmokeTest#originalAudioIgnoresAnUpstreamDefaultDubAndManualDubSurvivesRefresh,net.wingress.mobivious.StreamControlsSmokeTest#codecAutoAndManualChoicesSurviveRefreshRetryAndReconnection,net.wingress.mobivious.StreamControlsSmokeTest#preferredAudioSelectsTheFirstSegmentIncludingFallbacksRegionsAndAudioOnly,net.wingress.mobivious.PlaybackStatisticsSmokeTest#liveWindowReportsAvailableEdgeDistance,net.wingress.mobivious.DownloadsSmokeTest#allModesAndCaptionsDecodeOfflineWithoutMediaOrMetadataRequests,net.wingress.mobivious.SabrPlaybackSmokeTest#synchronizedPlaybackSeeksAndAdvancesAcrossBackground,net.wingress.mobivious.SabrPlaybackSmokeTest#adaptiveManualCodecsStableVolumeAndListen,net.wingress.mobivious.SabrPlaybackSmokeTest#loopbackAlternateAudioAcrossExtendedRenewal,net.wingress.mobivious.SabrPlaybackSmokeTest#liveManifestRetainsMovingWindow,net.wingress.mobivious.SabrPlaybackSmokeTest#loopbackLiveDashRefreshAndDefaultSeek,net.wingress.mobivious.SabrPlaybackSmokeTest#captionCuesSurviveRenewalAndSeek,net.wingress.mobivious.SabrPlaybackSmokeTest#selectedCaptionAndDubSurviveExpiryDuringSeek,net.wingress.mobivious.SabrPlaybackSmokeTest#independentPreviewAndBoundedServiceClip,net.wingress.mobivious.SabrPlaybackSmokeTest#loopbackIndependentPreviewAndBoundedServiceClip,net.wingress.mobivious.SabrPlaybackSmokeTest#unavailableAndUnsupportedStreamsRecoverOnExplicitRetry,net.wingress.mobivious.SabrPlaybackSmokeTest#sponsorSkipHistoryResumeAndPipShareServicePlayback,net.wingress.mobivious.SabrPlaybackSmokeTest#expiredSessionRenewsOnceAndRetainsPause,net.wingress.mobivious.SabrPlaybackSmokeTest#verificationWhilePausedRestoresTheSameOccurrence,net.wingress.mobivious.SabrPlaybackSmokeTest#transientSegmentFailureUsesServiceBudgetWithoutRediscovery,net.wingress.mobivious.SabrPlaybackSmokeTest#replacementAndInstanceChangeCancelBlockedLoads -Pandroid.testInstrumentationRunnerArguments.sabrInstance=http://127.0.0.1:39873 -Pandroid.testInstrumentationRunnerArguments.sabrVideoId=jNQXAC9IVRw -Pandroid.testInstrumentationRunnerArguments.sabrLiveId=XsOU8JnEpNM
+```
+
+From `android/`, final `./gradlew :app:testDebugUnitTest :app:lintDebug --console=plain`
+passed **531 JVM cases, one opt-in live WebM skip, zero failures and zero
+lint errors (42 warnings)**. The optional skip was separately exercised
+against the same public VOD in the real local-proxy run:
+
+```sh
+./gradlew :app:testDebugUnitTest --rerun --tests 'net.wingress.mobivious.player.sabr.SabrProbeTest.liveDiscovery' --tests 'net.wingress.mobivious.player.sabr.SabrMediaTest.liveMedia' --tests 'net.wingress.mobivious.player.sabr.SabrMediaTest.webmMedia' --console=plain
+```
+
+All three passed with `SABR_INSTANCE=http://127.0.0.1:39873` and
+`SABR_VIDEO_ID=jNQXAC9IVRw`. The VISIONOS candidate duration was 18,933 ms.
+Real AAC audio decoded 440,320 and 400,384 samples, H.264 decoded 81 and 116
+frames, and VP9 decoded 81 and 116 frames at the same presentation intervals
+recorded in the earlier phases. No Companion or upstream DASH fallback was
+used for these fragments. Live HLS is separately verified on device.
+
+`python3 -m unittest scripts.tests.test_documentation` passed 8 checks.
+`python3 scripts/check-documentation.py --refresh`,
+`python3 scripts/check-documentation.py` and `git diff --check` passed.
+The source and test catalogs cover 344 maintained files and 23 documents.
+Real live DASH, physical-device and full connected-suite acceptance,
+upstream protection requiring attestation, and the existing ignored
+conversion case remain outside the measured support. The plan distinguishes
+loopback coverage and observed live behavior.
+
+## Phase 4 acceptance — 27 December 2026
+
+**Accepted for tested paths and recorded limitations.** Android base
+`6c6f288`, sibling `c66f78dd`. The temporary Companion-free instance
+and API 37 disposable emulator were reused. No server code changed.
+Metadata-only VODs now use indexed duration for clip and resume bounds.
+A WebVTT parser adapter for SABR sidecars supplies a cue-end timestamp to
+Media3 1.9.3, which fixes seeks into the final cue. Independent preview
+uses its own session, and the original synchronous missing-stream message
+and button state are preserved.
+
+The 22-test standard regression batch covered buffer recovery, track
+selection, codecs, audio-only playback, clip bounds, notification controls,
+history and position, SponsorBlock, duplicate occurrences, PiP, live window,
+and offline downloads. Twenty passed initially. The missing-stream test
+passed on rerun after disabling a stale debug marker from an interrupted
+run. The caption preview case passed after waiting for both cue delivery
+and visible styled glyphs. The new five-case Phase 4 batch and two caption
+cases passed. The final combined 19-case batch passed 18 cases, with one
+standard missing-stream preview failure. Restoring immediate eligibility
+and notice rendering fixed the failure. All four affected reruns passed.
+
+The live VOD codec, stable-volume, audio-only and synchronization tests,
+real HLS broadcast, local live DASH dynamic manifest, 120-second alternate
+audio renewal, captions during renewal and seek, independent preview,
+bounded service clips, notification seeks, SponsorBlock, account history,
+saved position, PiP, upcoming/unavailable and unsupported retry, expiry,
+verification while paused, transient recovery and cancellation all passed.
+The real long-form protection response and absence of real live DASH
+evidence remain recorded below. Live DASH has device fixture evidence.
+Unsupported paths are actionable with explicit Retry.
+
+Exact commands from the root:
+
+```sh
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.AppSmokeTest#missingNativeStreamsShowActionableErrorAndRetryWhenCompanionReturns,net.wingress.mobivious.BufferRecoverySmokeTest,net.wingress.mobivious.ClipsSmokeTest#clipBoundsSurviveBufferRefreshFullscreenMiniPlayerAndBackground,net.wingress.mobivious.ClipsSmokeTest#notificationsClampToTheClipAndLegacyFailuresNeverOpenFullVideo,net.wingress.mobivious.CaptionsSmokeTest#clipPreviewInheritsSelectedLanguageAndUsesTheSharedStyle,net.wingress.mobivious.SponsorBlockSmokeTest#serviceBackgroundAudioPipAndStaleCommands,net.wingress.mobivious.QueueLibrarySmokeTest#duplicateOccurrencesAutomaticAdvanceAndRepeatAll,net.wingress.mobivious.WatchedIndicatorsSmokeTest#guestsUseLocalProgressOnlyWhenResumeIsEnabled,net.wingress.mobivious.AppSmokeTest#accountBrowsingAndServicePlayback,net.wingress.mobivious.StreamControlsSmokeTest#savedQualityDefaultsSelectActualSupportedTracks,net.wingress.mobivious.StreamControlsSmokeTest#originalAudioIgnoresAnUpstreamDefaultDubAndManualDubSurvivesRefresh,net.wingress.mobivious.StreamControlsSmokeTest#codecAutoAndManualChoicesSurviveRefreshRetryAndReconnection,net.wingress.mobivious.StreamControlsSmokeTest#preferredAudioSelectsTheFirstSegmentIncludingFallbacksRegionsAndAudioOnly,net.wingress.mobivious.PlaybackStatisticsSmokeTest#liveWindowReportsAvailableEdgeDistance,net.wingress.mobivious.DownloadsSmokeTest#allModesAndCaptionsDecodeOfflineWithoutMediaOrMetadataRequests
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.AppSmokeTest#missingNativeStreamsShowActionableErrorAndRetryWhenCompanionReturns
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.SabrPlaybackSmokeTest#loopbackLiveDashRefreshAndDefaultSeek,net.wingress.mobivious.SabrPlaybackSmokeTest#unavailableAndUnsupportedStreamsRecoverOnExplicitRetry,net.wingress.mobivious.SabrPlaybackSmokeTest#sponsorSkipHistoryResumeAndPipShareServicePlayback,net.wingress.mobivious.SabrPlaybackSmokeTest#loopbackIndependentPreviewAndBoundedServiceClip,net.wingress.mobivious.SabrPlaybackSmokeTest#independentPreviewAndBoundedServiceClip -Pandroid.testInstrumentationRunnerArguments.sabrInstance=http://127.0.0.1:39873 -Pandroid.testInstrumentationRunnerArguments.sabrVideoId=jNQXAC9IVRw -Pandroid.testInstrumentationRunnerArguments.sabrLiveId=XsOU8JnEpNM
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.SabrPlaybackSmokeTest#captionCuesSurviveRenewalAndSeek,net.wingress.mobivious.SabrPlaybackSmokeTest#selectedCaptionAndDubSurviveExpiryDuringSeek -Pandroid.testInstrumentationRunnerArguments.sabrInstance=http://127.0.0.1:39873 -Pandroid.testInstrumentationRunnerArguments.sabrVideoId=jNQXAC9IVRw -Pandroid.testInstrumentationRunnerArguments.sabrLiveId=XsOU8JnEpNM
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.SabrPlaybackSmokeTest#synchronizedPlaybackSeeksAndAdvancesAcrossBackground,net.wingress.mobivious.SabrPlaybackSmokeTest#adaptiveManualCodecsStableVolumeAndListen,net.wingress.mobivious.SabrPlaybackSmokeTest#loopbackAlternateAudioAcrossExtendedRenewal,net.wingress.mobivious.SabrPlaybackSmokeTest#liveManifestRetainsMovingWindow,net.wingress.mobivious.SabrPlaybackSmokeTest#loopbackLiveDashRefreshAndDefaultSeek,net.wingress.mobivious.SabrPlaybackSmokeTest#captionCuesSurviveRenewalAndSeek,net.wingress.mobivious.SabrPlaybackSmokeTest#selectedCaptionAndDubSurviveExpiryDuringSeek,net.wingress.mobivious.SabrPlaybackSmokeTest#independentPreviewAndBoundedServiceClip,net.wingress.mobivious.SabrPlaybackSmokeTest#loopbackIndependentPreviewAndBoundedServiceClip,net.wingress.mobivious.SabrPlaybackSmokeTest#unavailableAndUnsupportedStreamsRecoverOnExplicitRetry,net.wingress.mobivious.SabrPlaybackSmokeTest#sponsorSkipHistoryResumeAndPipShareServicePlayback,net.wingress.mobivious.SabrPlaybackSmokeTest#expiredSessionRenewsOnceAndRetainsPause,net.wingress.mobivious.SabrPlaybackSmokeTest#verificationWhilePausedRestoresTheSameOccurrence,net.wingress.mobivious.SabrPlaybackSmokeTest#transientSegmentFailureUsesServiceBudgetWithoutRediscovery,net.wingress.mobivious.SabrPlaybackSmokeTest#replacementAndInstanceChangeCancelBlockedLoads,net.wingress.mobivious.CaptionsSmokeTest#clipPreviewInheritsSelectedLanguageAndUsesTheSharedStyle,net.wingress.mobivious.ClipsSmokeTest#metadataWithoutStreamsDisablesClipPreviewUntilSourceReturns,net.wingress.mobivious.ClipsSmokeTest#clipBoundsSurviveBufferRefreshFullscreenMiniPlayerAndBackground,net.wingress.mobivious.AppSmokeTest#missingNativeStreamsShowActionableErrorAndRetryWhenCompanionReturns -Pandroid.testInstrumentationRunnerArguments.sabrInstance=http://127.0.0.1:39873 -Pandroid.testInstrumentationRunnerArguments.sabrVideoId=jNQXAC9IVRw -Pandroid.testInstrumentationRunnerArguments.sabrLiveId=XsOU8JnEpNM
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.ClipsSmokeTest#metadataWithoutStreamsDisablesClipPreviewUntilSourceReturns,net.wingress.mobivious.CaptionsSmokeTest#clipPreviewInheritsSelectedLanguageAndUsesTheSharedStyle,net.wingress.mobivious.SabrPlaybackSmokeTest#independentPreviewAndBoundedServiceClip,net.wingress.mobivious.SabrPlaybackSmokeTest#loopbackIndependentPreviewAndBoundedServiceClip -Pandroid.testInstrumentationRunnerArguments.sabrInstance=http://127.0.0.1:39873 -Pandroid.testInstrumentationRunnerArguments.sabrVideoId=jNQXAC9IVRw -Pandroid.testInstrumentationRunnerArguments.sabrLiveId=XsOU8JnEpNM
+```
+
+Final production checks from `android/`:
+`./gradlew :app:testDebugUnitTest :app:lintDebug --console=plain`
+passed 528 cases, one opt-in live WebM skip, zero failures, and 0 lint errors
+with 42 warnings. Documentation refresh/check passed for 343 maintained files
+and 23 documents. Whitespace checks passed. Phase 5 can proceed.
+
+## Adaptive SABR and live playback — 26 December 2026
+
+**Phase 4 implementation in progress, acceptance pending.** Android base
+`6c6f288`, sibling `c66f78dd`, no server changes. The debug resolver
+now builds adaptive MP4/WebM timelines from indexed representations,
+checks codec capabilities, preserves alternate audio and stable volume,
+and routes live HLS/DASH requests through the instance. The live fallback
+uses the current upstream manifest without Companion. See the protocol
+guide for reproduction and fixture generation.
+
+- On the isolated API 37 emulator with software decoding, the original
+  VOD synchronization journey passed (4, 5 and 63 ms median frame offsets).
+  The real public VOD `jNQXAC9IVRw` supported manual H.264, VP9 and AV1,
+  stable volume, and audio-only switching. These tests passed before the
+  final Phase 4 edits. The host's live VP9 probe decoded 81 and 116 frames
+  at 0–5.333 and 11.2–18.867 seconds.
+- Live HLS broadcast `XsOU8JnEpNM` passed the moving-window and default
+  seek device test. The initial run failed due to URI receiver shadowing
+  and was corrected. Real live DASH remains unverified.
+- The real longer VOD `0e3GPea1Tyg` with alternate audio stopped at
+  91,641 ms with a terminal SABR protection response after injected
+  expiry. The client appropriately surfaced the failure. A generated
+  120-second loopback fixture now exercises actual UMP renewal.
+- Latest production code: from `android/`, `./gradlew :app:testDebugUnitTest :app:lintDebug --console=plain`
+  passed 527 JVM tests, one intentional skip (opt-in live WebM),
+  zero failures and zero lint errors with 42 warnings.
+- From the root, the following combined device command completed with
+  one pass and two failures on API 37.
+
+```sh
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only \
+  -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.SabrPlaybackSmokeTest#loopbackAlternateAudioAcrossExtendedRenewal,net.wingress.mobivious.SabrPlaybackSmokeTest#captionCuesSurviveRenewalAndSeek,net.wingress.mobivious.SabrPlaybackSmokeTest#independentPreviewAndBoundedServiceClip \
+  -Pandroid.testInstrumentationRunnerArguments.sabrInstance=http://127.0.0.1:39873 \
+  -Pandroid.testInstrumentationRunnerArguments.sabrVideoId=jNQXAC9IVRw
+```
+
+The long loopback case passed, keeping alternate audio selected after
+exactly two discoveries, playback beyond 110 seconds and a backward seek.
+Independent preview timed out at line 297 waiting for READY, with the
+service paused at 1,000 ms. Caption renewal and initial cue checks
+passed, but the cue after the seek to 1,200 ms timed out at line 277.
+The prior combined run was interrupted by user pause. Remaining action
+is to correct these two failures with the Phase 4 agent and rerun the
+affected device journeys, then verify the broader Phase 4 regression
+selectors for queue, clip, history, PiP, SponsorBlock and tracks. Phase 5
+is pending. Documentation checks passed for 343 files and 23 documents.
+
+## WebM indexing — 26 December 2026
+
+**Phase 4 remains open.** Same revisions as Phase 3. From `android/`,
+`./gradlew :app:testDebugUnitTest --tests 'net.wingress.mobivious.player.sabr.SabrWebmTest' --console=plain`
+passed both synthetic tests for `SabrWebm.kt`. See the [index assumptions](docs/SABR_PROTOCOL.md#webm-index-prototype).
+The final `./gradlew :app:testDebugUnitTest :app:lintDebug --console=plain`
+passed 524 tests with no skips, 0 lint errors and 39 warnings. The documentation
+refresh and check passed for 338 files and 23 documents. `git diff --check`
+passed. The temporary server, database and emulator have been stopped.
+
+For local continuation, the ignored scratch scripts can be run from the
+repository root in separate processes with `bash .tools/sabr-check/serve.sh`
+and `bash .tools/sabr-check/boot-sabr37.sh`. The former requires the sibling
+binary built below and Docker. The latter reuses the disposable AVD. Restore
+`adb -s emulator-5562 reverse tcp:39873 tcp:39873` after boot. Stop this
+scratch server with `touch .tools/sabr-check/stop-next` and the disposable
+emulator with `adb -s emulator-5562 emu kill`. These helpers are local only.
+
+Next, validate live WebM initialization and cues, then integrate supported
+track selection. Adaptive playback, alternate audio, live coverage and the
+remaining Phase 4 device checks are pending. Phase 5 has not started.
+
+## Fixed SABR playback — 26 December 2026
+
+**Phase 3 accepted for the tested fixed tracks.** Same Android and server revisions as
+Phase 2. The debug-only marker gates shared discovery in `SabrDiscovery.kt`
+and `PlaybackResolver.kt`. `FixedSession.kt` and `SabrMediaSource.kt` adapt
+the validated MP4 indexes into a private in-memory timeline. Media3 1.9.3
+supplies the DASH media period, chunk source and extractors. No upstream
+DASH manifest or Companion supplied the media. `QueueCoordinator.kt`,
+`PlaybackService.kt` and `ClipsUi.kt` retain ownership of their players.
+`SabrFixture.kt`, `SabrPlaybackSmokeTest.kt` and two generated MP4 assets
+exercise the test-only MockWebServer dependency in `app/build.gradle.kts`.
+
+The emulator was Android 17 API 37, Pixel 4 profile, 720×1520 at 293 dpi,
+Mesa llvmpipe and Android software AVC. Initial SwiftShader boots crashed,
+an API 36 boot could not authorize ADB, and the API 37 goldfish H.264
+decoder failed the ordinary DASH recovery test. The first run was stopped.
+Restarting the disposable AVD with `-gpu host -feature -Vulkan,-HardwareDecoder`
+under Xvfb selected `c2.android.avc.decoder`. No app workaround was needed.
+
+From `android/`, `./gradlew --offline :app:testDebugUnitTest --tests 'net.wingress.mobivious.player.sabr.*' --console=plain`
+passed 13 JVM cases. From the root, with `ANDROID_SERIAL=emulator-5562`,
+`adb reverse tcp:39873 tcp:39873` connected the same loopback instance.
+The [live test](docs/SABR_PROTOCOL.md#fixed-playback-on-android) used
+`jNQXAC9IVRw`. Five video frames per window gave median absolute offsets of
+7 ms at 1 s, 7 ms after seeking to 13 s and 74 ms after seeking back to 2 s.
+Pause, resume, background and foreground, and queue advancement passed.
+
+```sh
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.AppSmokeTest#missingNativeStreamsShowActionableErrorAndRetryWhenCompanionReturns,net.wingress.mobivious.BufferRecoverySmokeTest,net.wingress.mobivious.ClipsSmokeTest#clipBoundsSurviveBufferRefreshFullscreenMiniPlayerAndBackground
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.AppSmokeTest#refusedInstanceManifestOffersMetadataRetry,net.wingress.mobivious.AppSmokeTest#hlsExplicitResumeCaptionsAndAudioOnly,net.wingress.mobivious.ClipsSmokeTest#metadataWithoutStreamsDisablesClipPreviewUntilSourceReturns,net.wingress.mobivious.DownloadsSmokeTest#allModesAndCaptionsDecodeOfflineWithoutMediaOrMetadataRequests,net.wingress.mobivious.InstanceAccessSmokeTest#requiredSignInDuringPlaybackRetainsThePausedPlayerUntilExplicitRetry
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.SabrPlaybackSmokeTest#synchronizedPlaybackSeeksAndAdvancesAcrossBackground -Pandroid.testInstrumentationRunnerArguments.sabrInstance=http://127.0.0.1:39873 -Pandroid.testInstrumentationRunnerArguments.sabrVideoId=jNQXAC9IVRw
+ANDROID_SERIAL=emulator-5562 scripts/test-android.sh --device-only -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.SabrPlaybackSmokeTest,net.wingress.mobivious.ClipsSmokeTest#metadataWithoutStreamsDisablesClipPreviewUntilSourceReturns -Pandroid.testInstrumentationRunnerArguments.sabrInstance=http://127.0.0.1:39873 -Pandroid.testInstrumentationRunnerArguments.sabrVideoId=jNQXAC9IVRw
+```
+
+The final `./gradlew :app:testDebugUnitTest :app:lintDebug --console=plain`
+from `android/` passed 522 cases with zero skips and 0 lint errors. The 39
+warnings include a `UseKtx` suggestion for the private timeline URI.
+Documentation refresh, inventory, fingerprint, link and whitespace checks
+passed. Phase 4 can now extend track selection and format coverage.
+
+The ten baseline cases passed on the software decoder. Four of five
+additional checks passed initially, including HLS, manifest refusal, offline
+downloads and paused sign-in. The clip preview message appeared too late.
+After the fix its rerun passed. In the combined run, replacement and instance
+cancellation, paused verification, expiry renewal and live playback passed.
+The transient 503 case timed out waiting for service recovery despite the
+player reaching ready. Media3's zero minimum retry count still allowed an
+immediate retry. The final policy disables retry delays and fallback selection
+for this source. Repeating the last command passed all six cases, including
+service recovery without another discovery. Live medians were 7, 18 and
+40 ms respectively, five frames per window. This focused run does not establish full device-suite
+acceptance. The existing ignored download conversion case remains untested.
+
+## Native SABR media — 26 December 2026
+
+Android base `6c6f288`, sibling `c66f78dd`, same isolated instance and public
+video as Phase 1. The [protocol notes](docs/SABR_PROTOCOL.md) document the
+wire subset, fixture generation and opt-in commands. No server changes.
+The new production `player/sabr/` files are `SabrClient.kt`, `SabrMp4.kt`,
+`SabrRequest.kt`, `SabrSession.kt`, `SabrWire.kt` and `UmpReader.kt`.
+The probe uses a single serialized session with bounded retries and explicit
+reload signals. Playback integration remains separate.
+
+From `android/`, `./gradlew :app:testDebugUnitTest --rerun --tests 'net.wingress.mobivious.player.sabr.*' --console=plain`
+passed 10 fixture tests with no skips, including `SabrMediaTest.kt`,
+`UmpReaderTest.kt` and the generated `sabr-color.mp4` fixture. With the
+Phase 1 live environment, `./gradlew :app:testDebugUnitTest --rerun --tests 'net.wingress.mobivious.player.sabr.SabrMediaTest.liveMedia' --console=plain`
+passed. Initialization and media arrived as proxied SABR UMP without
+Companion or DASH. Host `ffprobe -show_frames` decoded each fragment
+independently. The second request for each track sought to the indexed
+segment containing 75% of the duration.
+
+| Track | Sequence | Decoded output | First to last PTS (seconds) |
+| --- | --- | --- | --- |
+| AAC 140 | 1 | 440,320 samples, 430 frames | 0–9.961361 |
+| AAC 140 | 2 | 400,384 samples, 391 frames | 9.984580–19.040363 |
+| H.264 134 | 1 | 81 frames | 0–5.333333 |
+| H.264 134 | 3 | 116 frames | 11.200000–18.866667 |
+
+The final `./gradlew :app:testDebugUnitTest :app:lintDebug --console=plain`
+passed 519 JVM cases without skips and lint reported 0 errors and 37 warnings,
+none under `player/sabr/`. An independent live rerun reproduced all counts.
+The source map now lists the binary fixture separately from Kotlin methods.
+`python3 -m unittest scripts.tests.test_documentation` passed eight checks.
+`python3 scripts/check-documentation.py --refresh`, `python3 scripts/check-documentation.py`
+and `git diff --check` passed. Android synchronization and player lifecycle
+acceptance belong to Phase 3.
+
+## Native SABR discovery — 26 December 2026
+
+**Phase 1 discovery accepted.** Android base `6c6f288` and sibling Invidious
+`c66f78dd`. The [plan](docs/SABR_PLAN.md#phase-1--prove-session-discovery)
+requires a real proxied session before Phase 2. The original discovery probe lived in the JVM
+test source set. Phase 3 moved discovery into shared code. The server
+contract remains unchanged.
+
+- From `android/`, with the [documented JDK and SDK](docs/TESTING.md#build-and-unitstatic-checks),
+  `./gradlew :app:testDebugUnitTest --tests 'net.wingress.mobivious.InvidiousCompatibilityTest.metadataOnlyVideoAndInvalidUrlsCannotBecomeMediaRequests' --console=plain`
+  passed from incremental outputs (one test, no skips).
+- From `android/`, `./gradlew :app:testDebugUnitTest --tests 'net.wingress.mobivious.player.sabr.*' --console=plain`
+  passed five synthetic tests with no skips. The JVM files under
+  `player/sabr/` are `SabrProbe.kt`, `SabrSession.kt` and `SabrProbeTest.kt`.
+  The plan and reference catalogs document their scope.
+- Anonymous GET requests for public video `jNQXAC9IVRw` on the app's default
+  instance returned HTTP 403 on the video API, watch page and watch page with
+  `quality=sabr`. The API served an HTML verification challenge. The browser
+  reached instance login after verification. No player mode, proxy availability,
+  Companion status, format identities or decoding could be verified.
+- Built the sibling with `crystal build -Dskip_videojs_download src/invidious.cr -o ../androidInvidious/.tools/sabr-check/server`.
+  Local scratch harnesses `bash .tools/sabr-check/run.sh` and
+  `bash .tools/sabr-check/serve.sh` used PostgreSQL 16, loopback HTTP, no
+  Companion and an enabled proxy. The same public video returned HTTP 200
+  with no adaptive, progressive, DASH or HLS streams.
+- With `SABR_INSTANCE` set to that origin and `SABR_VIDEO_ID=jNQXAC9IVRw`,
+  `./gradlew :app:testDebugUnitTest --rerun --tests 'net.wingress.mobivious.player.sabr.SabrProbeTest.liveDiscovery' --console=plain`
+  passed once without skips. The VISIONOS candidate had duration 18,933 ms,
+  indexed video including 133 and 134, and indexed audio including 139 and
+  140. No `n` or `s` parameter was present. Transformations for other URLs
+  remain unverified.
+- The in-app browser on the same watch page with `quality=sabr` reported
+  VISIONOS. Seven POSTs to `/proxy/videoplayback` with `sabr=1` returned
+  HTTP 200 and `application/vnd.yt-ump`. No DASH manifest was observed.
+  The 320-pixel-wide video reached readyState 4 and sought to 5 s of 19.033 s.
+  The browser remained paused after Play, so continuous playback is unverified.
+- `python3 scripts/check-documentation.py --refresh`, `python3 scripts/check-documentation.py`
+  and `git diff --check` passed. `adb devices` listed no attached device.
+  Phase 2 must independently show decoding and a later segment after seeking.
+
 ## Invidious compatibility — 26 December 2026
 
 Android handles metadata-only videos, refused instance manifests, missing clip

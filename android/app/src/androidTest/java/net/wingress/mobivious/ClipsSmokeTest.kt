@@ -314,15 +314,19 @@ class ClipsSmokeTest {
         assertTrue(fixture().getJSONArray("storyboardRequests").let { reads -> (0 until reads.length()).all { !reads.getJSONObject(it).getBoolean("authorized") } })
     }
     @Test fun metadataWithoutStreamsDisablesClipPreviewUntilSourceReturns() {
-        incoming("/watch?v=testvideo01&t=30&autoplay=1"); ready()
-        ui { vm.openClipEditor() }
-        until { vm.clipEditor.value.open && !vm.clipEditor.value.loadingFrames }
-        val details = vm.clipEditor.value.details!!
-        ui { vm.clipEditor.value = vm.clipEditor.value.copy(details = details.copy(dash = "", hls = "", fallback = "")) }
-        compose.onNodeWithTag("clip-preview-toggle").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("No playable stream is available. This instance may require Companion for Android playback.").assertExists()
-        ui { vm.clipEditor.value = vm.clipEditor.value.copy(details = details) }
-        compose.onNodeWithTag("clip-preview-toggle").assertIsEnabled()
+        val previous = vm.store.playbackMode()
+        try {
+            vm.store.playbackMode(PlaybackMode.COMPANION_ONLY)
+            incoming("/watch?v=testvideo01&t=30&autoplay=1"); ready()
+            ui { vm.openClipEditor() }
+            until { vm.clipEditor.value.open && !vm.clipEditor.value.loadingFrames }
+            val details = vm.clipEditor.value.details!!
+            ui { vm.clipEditor.value = vm.clipEditor.value.copy(details = details.copy(dash = "", hls = "", fallback = "")) }
+            compose.onNodeWithTag("clip-preview-toggle").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithText("No playable stream is available. This instance may require Companion for Android playback.").assertExists()
+            ui { vm.clipEditor.value = vm.clipEditor.value.copy(details = details) }
+            compose.onNodeWithTag("clip-preview-toggle").assertIsEnabled()
+        } finally { vm.store.playbackMode(previous) }
     }
 
     @Test fun editorAndClipSurviveRecreationWithoutReplayingAnIncomingLink() {

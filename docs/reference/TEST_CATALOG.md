@@ -735,6 +735,65 @@ Generated inventory of declared `@Test` methods. Names describe intended coverag
 - `failedHistoryMutationsLeaveIndicatorsIntactAndFailedPositionKeepsLocalFallback`
 - `failedDeviceClearPreservesProgressAndCanRetryWithoutStoppingObservers`
 
+### PlaybackPlanTest
+
+[Source](../../android/app/src/test/java/net/wingress/mobivious/player/sabr/PlaybackPlanTest.kt) — Playback resolution order, one attempt per path, terminal access and restriction failures, notices and cancellation.
+
+- `automaticAndCompanionOnlyNeverProbeWhenStandardIsAvailable`
+- `unavailableOrUnsupportedSabrIsAttemptedOnceAndOnlyFallsBackToUsableStreams`
+- `restrictionsStopBothPathsAndPreserveServerNotices`
+
+### SabrMediaTest
+
+[Source](../../android/app/src/test/java/net/wingress/mobivious/player/sabr/SabrMediaTest.kt) — Scoped proxy, cancellation, indexed timelines, buffered ranges, compatible renewal and opt-in live AAC, H.264 and VP9 decoding.
+
+- `liveMedia`
+- `webmMedia`
+- `boundsRedirectsRejectsHttpRedirectAndCancelsBlockedBody`
+- `timelineUsesIndexedDurationsAndAdvertisesOnlyFullyBufferedSegments`
+- `renewalBudgetSpansInitializationAndLaterSegments`
+- `renewalRejectsChangedInitializationBeforeLoadingAnotherSegment`
+
+### SabrProbe
+
+[Source](../../android/app/src/test/java/net/wingress/mobivious/player/sabr/SabrProbe.kt) — JVM probe for metadata eligibility and cancellation around shared VISIONOS discovery.
+
+Test support/helper file; no declared `@Test` methods.
+
+### SabrProbeTest
+
+[Source](../../android/app/src/test/java/net/wingress/mobivious/player/sabr/SabrProbeTest.kt) — Synthetic discovery, credential isolation, access failures, cancellation and opt-in live checks.
+
+- `liveDiscovery`
+- `discoveryScopesCredentialsAndRetainsCandidate`
+- `rejectsInvalidCandidates`
+- `proxyFailuresStopDiscoveryAndRedactBodies`
+- `deadlineAndOwnerChangesCancelPendingCalls`
+
+### SabrTracksTest
+
+[Source](../../android/app/src/test/java/net/wingress/mobivious/player/sabr/SabrTracksTest.kt) — Rendition grouping, audio metadata, decoder capabilities, WebVTT final cue timing and live manifest/proxy constraints.
+
+- `groupsAdaptiveVideoAndPreservesAudioIdentityAndEscapedLabels`
+- `sidecarMarksLatestCueEndEvenWhenSeekOutputsEarlierCuesLast`
+- `liveOnlyPrefersHlsThenFallsBackToDashAndRejectsForeignSources`
+- `liveMediaKeepsSignedPathAndRebuildsProxyControls`
+
+### SabrWebmTest
+
+[Source](../../android/app/src/test/java/net/wingress/mobivious/player/sabr/SabrWebmTest.kt) — Scaled WebM cue positions, open last range, missing duration, truncation and ordering checks.
+
+- `scaledCuesUseSegmentRelativePositionsAndOpenLastRange`
+- `rejectsMissingDurationTruncatedCuesAndNonIncreasingRanges`
+
+### UmpReaderTest
+
+[Source](../../android/app/src/test/java/net/wingress/mobivious/player/sabr/UmpReaderTest.kt) — Interleaved UMP, invalid framing, MP4 indexing, format matching and control state fixtures.
+
+- `splitFramesWithInterleavedTracksAndRealIndex`
+- `wrongSequenceModificationOrTagsCannotMatch`
+- `invalidLengthsTruncationMissingEndsAndTerminalErrorsFailClosed`
+
 ### AppThemeTest
 
 [Source](../../android/app/src/test/java/net/wingress/mobivious/ui/AppThemeTest.kt) — All twelve palettes: exact opaque neutral roles and enabled text/control-boundary contrast.
@@ -844,7 +903,7 @@ Test support/helper file; no declared `@Test` methods.
 
 ### AppSmokeTest
 
-[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/AppSmokeTest.kt) — App playback journeys including displayed HTTP/empty-metadata failure recovery with queue identity and autoplay/paused intent retained.
+[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/AppSmokeTest.kt) — App playback journeys including displayed HTTP/empty-metadata failure recovery with queue identity and autoplay/paused intent retained. Checks metadata-only failure and recovery using Companion only.
 
 - `failedInitialPlaybackRetryPreservesAutoplayAndPausedIntent`
 - `missingNativeStreamsShowActionableErrorAndRetryWhenCompanionReturns`
@@ -928,7 +987,7 @@ Test support/helper file; no declared `@Test` methods.
 
 ### CaptionsSmokeTest
 
-[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/CaptionsSmokeTest.kt) — Decoded caption cues and painted text, selection, gaps, reload/recreation, shared editing, failures, fullscreen and offline playback.
+[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/CaptionsSmokeTest.kt) — Decoded caption cues and painted text, selection, gaps, reload/recreation, shared editing, failures, fullscreen and offline playback. Waits for caption drawing after cue delivery in preview.
 
 - `decodedCaptionsPaintAndSurviveLanguageOffGapsRefreshRetryAndRecreation`
 - `appearanceEditorIsSharedAndChangesPreservePlaybackAndSelection`
@@ -1018,7 +1077,7 @@ Test support/helper file; no declared `@Test` methods.
 
 ### ClipsSmokeTest
 
-[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/ClipsSmokeTest.kt) — Clips Smoke declared scenarios; exact cases are enumerated in the test catalog.
+[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/ClipsSmokeTest.kt) — Clips Smoke declared scenarios; exact cases are enumerated in the test catalog. Checks missing-preview stream behavior using Companion only.
 
 - `everyClipRowTapOpensTheClipWhileOverflowKeepsItsActions`
 - `clipCloseStopsPlaybackWhileBackAndSwipeOnlyMinimize`
@@ -1500,6 +1559,35 @@ Explicit Ignore: "Emulator 37.2.12 host gfxstream TextureResize SIGSEGV during a
 - `keyboardTabAndEnterNavigateAndSubmitSearchExactlyOnce`
 - `authenticationFieldsAndSubmitRemainReachableAtNarrowLargeTextAndWideSizes`
 
+### SabrFixture
+
+[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/SabrFixture.kt) — Loopback UMP and live DASH fixtures, generated media, alternate audio, captions, renewal, access and playback-state recovery. Includes native playback, unavailable proxy and access response fixtures with request order.
+
+Test support/helper file; no declared `@Test` methods.
+
+### SabrPlaybackSmokeTest
+
+[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/SabrPlaybackSmokeTest.kt) — Live and fixture playback, A/V synchronization, renewal, track and caption switching, independent clip preview, live window, history, SponsorBlock, PiP and notification controls. Verifies playback mode order and request counts, terminal access failures, fallback, and mode switching in preview.
+
+- `synchronizedPlaybackSeeksAndAdvancesAcrossBackground`
+- `adaptiveManualCodecsStableVolumeAndListen`
+- `alternateAudioSurvivesLongPlaybackAndExpiry`
+- `loopbackAlternateAudioAcrossExtendedRenewal`
+- `liveManifestRetainsMovingWindow`
+- `loopbackLiveDashRefreshAndDefaultSeek`
+- `captionCuesSurviveRenewalAndSeek`
+- `selectedCaptionAndDubSurviveExpiryDuringSeek`
+- `independentPreviewAndBoundedServiceClip`
+- `loopbackIndependentPreviewAndBoundedServiceClip`
+- `playbackModesRespectOrderAndAccess`
+- `preferSabrPreviewIgnoresStandardWhenAvailable`
+- `unavailableAndUnsupportedStreamsRecoverOnExplicitRetry`
+- `sponsorSkipHistoryResumeAndPipShareServicePlayback`
+- `expiredSessionRenewsOnceAndRetainsPause`
+- `verificationWhilePausedRestoresTheSameOccurrence`
+- `transientSegmentFailureUsesServiceBudgetWithoutRediscovery`
+- `replacementAndInstanceChangeCancelBlockedLoads`
+
 ### SearchExperienceSmokeTest
 
 [Source](../../android/app/src/androidTest/java/net/wingress/mobivious/SearchExperienceSmokeTest.kt) — Search editor, history, suggestions, filters, profile isolation and mixed-result presentation acceptance.
@@ -1566,7 +1654,7 @@ Test support/helper file; no declared `@Test` methods.
 
 ### SettingsSmokeTest
 
-[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/SettingsSmokeTest.kt) — Automatic per-field saves and invalid/failed edits, playback/codec settings, device appearance persistence, recreation/account isolation and System mode updates.
+[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/SettingsSmokeTest.kt) — Automatic per-field saves and invalid/failed edits, playback/codec settings, device appearance persistence, recreation/account isolation and System mode updates. Checks local playback mode persistence across recreation and profiles.
 
 - `legacyCommentsNormalizeForGuestsAndAccountsAndFailedTogglesRetryAfterRecreation`
 - `openingLinksIsReachableAndSurvivesRecreation`
@@ -1579,6 +1667,7 @@ Test support/helper file; no declared `@Test` methods.
 - `guestPlaybackDefaultsAndLocalResumeReachPlayer`
 - `failedAutomaticSaveKeepsRequestedValueAcrossNavigationRecreationAndRetry`
 - `codecSettingPrecedesQualityAndSyncsInBothDirections`
+- `playbackModePersistsPerProfile`
 - `preferredAudioSavesForGuestsAndAccountsAndRetainsFailedEdits`
 
 ### SponsorBlockSmokeTest
@@ -1729,4 +1818,4 @@ Test support/helper file; no declared `@Test` methods.
 - `playbackUpdatesInBackgroundAndCompletionKeepsTheWatchedBadge`
 - `refreshFailureRetainsStateAndSignOutHidesAccountIndicators`
 
-Inventory total: **1052 declared test methods** (including ignored tests).
+Inventory total: **1094 declared test methods** (including ignored tests).

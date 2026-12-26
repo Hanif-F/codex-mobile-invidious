@@ -72,13 +72,18 @@ class AppSmokeTest {
         }
     }
     @Test fun missingNativeStreamsShowActionableErrorAndRetryWhenCompanionReturns() {
-        command("stream", """{"type":"none"}""")
-        compose.runOnUiThread { activity.model.play("testvideo01"); activity.sharedVideo.value = true }
-        waitFor { activity.model.queue.value.error?.contains("Companion") == true }
-        assertFalse(activity.model.queue.value.recovering)
-        command("stream", """{"type":"dash"}""")
-        compose.onNodeWithText("Retry").performClick()
-        waitFor(40_000) { activity.model.playback.value.playerState == Player.STATE_READY && activity.model.queue.value.error == null }
+        val store = activity.model.store
+        val previous = store.playbackMode()
+        try {
+            store.playbackMode(net.wingress.mobivious.data.PlaybackMode.COMPANION_ONLY)
+            command("stream", """{"type":"none"}""")
+            compose.runOnUiThread { activity.model.play("testvideo01"); activity.sharedVideo.value = true }
+            waitFor { activity.model.queue.value.error?.contains("Companion") == true }
+            assertFalse(activity.model.queue.value.recovering)
+            command("stream", """{"type":"dash"}""")
+            compose.onNodeWithText("Retry").performClick()
+            waitFor(40_000) { activity.model.playback.value.playerState == Player.STATE_READY && activity.model.queue.value.error == null }
+        } finally { store.playbackMode(previous) }
     }
     @Test fun refusedInstanceManifestOffersMetadataRetry() {
         command("stream", """{"type":"manifest-denied"}""")

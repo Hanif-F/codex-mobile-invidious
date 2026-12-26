@@ -152,6 +152,7 @@ private fun PreferenceSettingsScreen(vm: AppViewModel, page: String, prefs: Acco
     fun update(next: AccountPreferences) { vm.requestPreferences(next, value, page, context) }
     CompositionLocalProvider(LocalPreferenceFeedback provides { label ->
         val key = when(label) {
+            "Playback mode" -> PlaybackMode.SAVE_KEY
             "Background playback" -> "profile:background"; "Picture in picture" -> "profile:pip"
             else -> settingsPreferenceKeys[label]
         }
@@ -216,9 +217,15 @@ private fun PreferenceSettingsScreen(vm: AppViewModel, page: String, prefs: Acco
                     } }
                     item { AppSection {
                         SettingsHeading("On this device")
+                        val mode = vm.store.playbackMode(context)
+                        SettingsChoice("Playback mode", PlaybackMode.entries.map { it.key to it.label },
+                            vm.localPreferenceValue(PlaybackMode.SAVE_KEY, mode.key) as String) {
+                            vm.requestLocalPreference(PlaybackMode.SAVE_KEY, "Playback", mode.key, it, context)
+                        }
+                        Text("Automatic uses SABR through the instance proxy when standard streams are missing. Prefer SABR tries it first. Companion only skips SABR. Changes apply when you open or retry a video or preview.", style = MaterialTheme.typography.bodySmall)
                         SettingsToggle("Background playback", "Keep playing when the app is in the background", background) { vm.setBackground(it, context) }
                         SettingsToggle("Picture in picture", "Allow the floating player when leaving a video", pip) { vm.setPip(it, context) }
-                        Text("These two options save immediately for this account or guest on this device.", style = MaterialTheme.typography.bodySmall)
+                        Text("These options save immediately for this account or guest on this device.", style = MaterialTheme.typography.bodySmall)
                     } }
                     item { AppSection {
                         SettingsHeading("Caption language priority")
