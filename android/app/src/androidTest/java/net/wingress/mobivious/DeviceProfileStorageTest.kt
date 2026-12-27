@@ -122,6 +122,28 @@ class DeviceProfileStorageTest {
         store.save(account("Alice", 'a', "renewed")); store = SessionStore(context)
         assertEquals(TrendingCategory.GAMING, store.trendingCategory(store.positionContext()))
     }
+    @Test fun observedPlaybackModeFollowsCurrentProfileAndCommittedWrites() {
+        val guest = store.positionContext()
+        store.playbackMode(PlaybackMode.PREFER_SABR)
+        assertEquals(PlaybackMode.PREFER_SABR, store.playbackModeState.value)
+        store.save(account("Alice", 'a').copy(profileId = null))
+        assertEquals(PlaybackMode.AUTOMATIC, store.playbackModeState.value)
+        stale { store.playbackMode(PlaybackMode.PREFER_SABR, guest) }
+        assertEquals(PlaybackMode.AUTOMATIC, store.playbackModeState.value)
+        store.playbackMode(PlaybackMode.COMPANION_ONLY)
+        store.confirmProfile(store.positionContext(), "a".repeat(64))
+        assertEquals(PlaybackMode.COMPANION_ONLY, store.playbackModeState.value)
+        store = SessionStore(context)
+        assertEquals(PlaybackMode.COMPANION_ONLY, store.playbackModeState.value)
+        store.deleteProfile(store.positionContext())
+        assertEquals(PlaybackMode.AUTOMATIC, store.playbackModeState.value)
+        store.save(null)
+        assertEquals(PlaybackMode.PREFER_SABR, store.playbackModeState.value)
+        store.server = "https://other.test"
+        assertEquals(PlaybackMode.AUTOMATIC, store.playbackModeState.value)
+        store.server = address
+        assertEquals(PlaybackMode.PREFER_SABR, store.playbackModeState.value)
+    }
     @Test fun stableRenamesAndUsernameReuseRemainSeparate() {
         store.save(account("Alice", 'a')); store.pip = false; store.position("abcdefghijk", 50)
         store.replaceAccount(store.positionContext(), account("Renamed", 'a', "new"))

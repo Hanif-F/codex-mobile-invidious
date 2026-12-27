@@ -12,6 +12,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -65,6 +66,7 @@ class SessionStore(context: Context) : PlaybackSyncStore, LocalPlaybackPositions
             val changed = synchronized(this) {
                 if (address == server) return
                 checked(mapOf("server" to address)); contextGeneration++
+                mutablePlaybackMode.value = playbackMode()
                 positionContext()
             }
             onContextChanged(changed)
@@ -87,8 +89,11 @@ class SessionStore(context: Context) : PlaybackSyncStore, LocalPlaybackPositions
     @Synchronized fun pip(value: Boolean, context: ApiContext) { current(context); profiles.write(context, "pip", value) }
     fun playbackMode(context: ApiContext = positionContext()) =
         PlaybackMode.saved(profiles.value(context, "playback.mode") as? String)
+    private val mutablePlaybackMode = MutableStateFlow(playbackMode())
+    val playbackModeState = mutablePlaybackMode.asStateFlow()
     @Synchronized fun playbackMode(value: PlaybackMode, context: ApiContext = positionContext()) {
         current(context); profiles.write(context, "playback.mode", value.key)
+        mutablePlaybackMode.value = value
     }
     fun trendingCategory(context: ApiContext) = TrendingCategory.saved(profiles.value(context, "discovery.category") as? String)
     @Synchronized fun trendingCategory(context: ApiContext, value: TrendingCategory) {
@@ -200,6 +205,7 @@ class SessionStore(context: Context) : PlaybackSyncStore, LocalPlaybackPositions
     private fun publish(value: Account?) {
         if (value != account.value) contextGeneration++
         account.value = value
+        mutablePlaybackMode.value = playbackMode()
     }
     fun save(value: Account?) {
         val changed = synchronized(this) {
@@ -234,7 +240,10 @@ class SessionStore(context: Context) : PlaybackSyncStore, LocalPlaybackPositions
         }
         onContextChanged(changed)
     }
-    @Synchronized fun deleteProfile(context: ApiContext) { current(context); profiles.purge(context) }
+    @Synchronized fun deleteProfile(context: ApiContext) {
+        current(context); profiles.purge(context)
+        mutablePlaybackMode.value = playbackMode()
+    }
     override fun playbackJournal(context: ApiContext) = PlaybackJournal.parse(profiles.value(context, "playback.sync") as? String)
     @Synchronized override fun savePlaybackJournal(context: ApiContext, journal: PlaybackJournal, position: Pair<String, Long>?) {
         current(context)

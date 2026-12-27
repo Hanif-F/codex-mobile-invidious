@@ -124,6 +124,16 @@ unavailable download catalog.
 checks a committed rule followed by an HTTP error. The DeArrow contribution
 journey also checks cancellation and confirmation of an identity replacement.
 
+## Playback mode selection
+
+`SettingsSmokeTest#playbackModePersistsPerProfile` checks the row label and menu
+checkmark after each saved choice while the Playback settings page stays open,
+including all three modes, guest and signed-in profiles, and recreation.
+`DeviceProfileStorageTest#observedPlaybackModeFollowsCurrentProfileAndCommittedWrites`
+checks publication after storage writes, stale context rejection, identity transfer,
+restart, deletion and instance switches. `SabrPlaybackSmokeTest` retains the mode
+ordering and independent preview regressions.
+
 ## Video metadata failures
 
 `NetworkReliabilityTest` covers empty, whitespace, malformed and non-object video

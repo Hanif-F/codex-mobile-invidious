@@ -141,6 +141,8 @@ private fun PreferenceSettingsScreen(vm: AppViewModel, page: String, prefs: Acco
     val playlists by vm.playlists.collectAsStateWithLifecycle()
     val context = remember { vm.api.context() }
     val edits by vm.preferenceSaves.edits.collectAsStateWithLifecycle()
+    val playbackMode by vm.store.playbackModeState.collectAsStateWithLifecycle()
+    val selectedPlaybackMode = vm.localPreferenceValue(PlaybackMode.SAVE_KEY, playbackMode.key) as String
     val background = vm.localPreferenceValue("profile:background",vm.store.background) as Boolean
     val pip = vm.localPreferenceValue("profile:pip",vm.store.pip) as Boolean
     val scope = rememberCoroutineScope()
@@ -217,10 +219,9 @@ private fun PreferenceSettingsScreen(vm: AppViewModel, page: String, prefs: Acco
                     } }
                     item { AppSection {
                         SettingsHeading("On this device")
-                        val mode = vm.store.playbackMode(context)
                         SettingsChoice("Playback mode", PlaybackMode.entries.map { it.key to it.label },
-                            vm.localPreferenceValue(PlaybackMode.SAVE_KEY, mode.key) as String) {
-                            vm.requestLocalPreference(PlaybackMode.SAVE_KEY, "Playback", mode.key, it, context)
+                            selectedPlaybackMode) {
+                            vm.requestLocalPreference(PlaybackMode.SAVE_KEY, "Playback", vm.store.playbackMode(context).key, it, context)
                         }
                         Text("Automatic uses SABR through the instance proxy when standard streams are missing. Prefer SABR tries it first. Companion only skips SABR. Changes apply when you open or retry a video or preview.", style = MaterialTheme.typography.bodySmall)
                         SettingsToggle("Background playback", "Keep playing when the app is in the background", background) { vm.setBackground(it, context) }

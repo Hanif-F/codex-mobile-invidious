@@ -230,8 +230,8 @@
     "android/app/src/androidTest/java/net/wingress/mobivious/DeviceProfileStorageTest.kt": {
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
-      "description": "Actual device profile persistence, identity transfers, stale writes, journal restoration and purge coverage.",
-      "sha256": "faf3aadea6f469571c41c81c313b8b8618de45f1bca346920eee321639cc9e08"
+      "description": "Actual device profile persistence, identity transfers, stale writes, journal restoration and purge coverage. Checks observable playback mode on committed writes and profile changes.",
+      "sha256": "5fa2bf39f7acb366ffb60f46269508c467b39b3b1632ad1215407337bb758997"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/DeviceProfilesSmokeTest.kt": {
       "area": "Android device tests",
@@ -404,8 +404,8 @@
     "android/app/src/androidTest/java/net/wingress/mobivious/SettingsSmokeTest.kt": {
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
-      "description": "Automatic per-field saves and invalid/failed edits, playback/codec settings, device appearance persistence, recreation/account isolation and System mode updates. Checks local playback mode persistence across recreation and profiles.",
-      "sha256": "dfde4b9ea485b0bca01a4968fface1630d3d88382dee4fc0cf3ac0ce92ceb3c2"
+      "description": "Automatic per-field saves and invalid/failed edits, playback/codec settings, device appearance persistence, recreation/account isolation and System mode updates. Checks immediate playback mode row and menu updates, recreation and profile persistence.",
+      "sha256": "59aeccdcc55c5d843cf3f9eb4d0b91c178bd3c35d75a44d69a1d511237f2aa5f"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/SponsorBlockSmokeTest.kt": {
       "area": "Android device tests",
@@ -722,8 +722,8 @@
     "android/app/src/main/java/net/wingress/mobivious/data/SessionStore.kt": {
       "area": "Data and domain",
       "guide": "docs/STORAGE_AND_SECURITY.md",
-      "description": "Keystore-encrypted account and per-instance verification storage plus local profile preference ownership. Stores playback mode per account or guest and instance.",
-      "sha256": "11ac2ac45c8164cdf18500b1bef4ce918dbd9f5bcbb9016efb6d59ba89502668"
+      "description": "Keystore-encrypted account and per-instance verification storage plus local profile preference ownership. Stores playback mode per account or guest and instance and publishes the current confirmed mode.",
+      "sha256": "70a5fe898dc93cb5cbf29422badf8d4da5bb009718e45b7383450949475cd463"
     },
     "android/app/src/main/java/net/wingress/mobivious/data/SponsorBlock.kt": {
       "area": "Data and domain",
@@ -1106,8 +1106,8 @@
     "android/app/src/main/java/net/wingress/mobivious/ui/SettingsUi.kt": {
       "area": "Compose UI",
       "guide": "docs/SETTINGS.md",
-      "description": "Settings category routing, automatic per-field preference feedback, server confirmation and About content; integrates channel title/thumbnail rules. Exposes the local playback mode in Playback settings.",
-      "sha256": "7b67f714c20f0c9f60a7c1edb045968e6a591d70e35a3eca0209d823f99fdebf"
+      "description": "Settings category routing, automatic per-field preference feedback, server confirmation and About content; integrates channel title/thumbnail rules. Observes the local playback mode for immediate updates in Playback settings.",
+      "sha256": "46bf92a53175e3e3668ed8f2d82c3f70eceb0abb7f9b7f14983fc16a724a1dcf"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/SponsorBlockUi.kt": {
       "area": "Compose UI",

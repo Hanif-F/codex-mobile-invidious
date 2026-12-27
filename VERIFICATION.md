@@ -1,5 +1,47 @@
 # Focused implementation verification
 
+## Playback mode selection display — 27 December 2026
+
+Android base `1688074`, Android 16 / API 36 `emulator-5554` (Pixel 8 Pro).
+The updated Settings regression failed against the release source: the stored
+choice was Prefer SABR while the visible row still showed Automatic. The
+confirmed profile-local mode now publishes a state update on a successful save
+and on account or instance changes. The visible row and dropdown selection
+update without navigating away. The storage regression covers identity transfer,
+restart, deletion and rejection of stale writes.
+
+The focused and final device runs passed 2/2 and 3/3 cases respectively. The
+broader run passed 30/32, including all 13 settings tests, all 13 storage tests,
+three of four profile journeys and playback mode ordering/access. The guest
+SponsorBlock navigation case could not find the off-screen settings row. The
+Prefer SABR preview case timed out waiting for the initial service player to
+become ready (buffering at 1000 ms with zero frames). Both failures reproduced
+with the original production source on the same emulator, and their tests are
+retained. The full connected suite and physical-device acceptance remain pending.
+
+Device commands from the repository root:
+
+```sh
+ANDROID_SERIAL=emulator-5554 scripts/test-android.sh --device-only --offline -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.SettingsSmokeTest#playbackModePersistsPerProfile,net.wingress.mobivious.DeviceProfileStorageTest#observedPlaybackModeFollowsCurrentProfileAndCommittedWrites,net.wingress.mobivious.SabrPlaybackSmokeTest#playbackModesRespectOrderAndAccess
+ANDROID_SERIAL=emulator-5554 scripts/test-android.sh --device-only --offline -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.SettingsSmokeTest,net.wingress.mobivious.DeviceProfileStorageTest,net.wingress.mobivious.DeviceProfilesSmokeTest,net.wingress.mobivious.SabrPlaybackSmokeTest#playbackModesRespectOrderAndAccess,net.wingress.mobivious.SabrPlaybackSmokeTest#preferSabrPreviewIgnoresStandardWhenAvailable
+ANDROID_SERIAL=emulator-5554 scripts/test-android.sh --device-only --offline -Pandroid.testInstrumentationRunnerArguments.class=net.wingress.mobivious.DeviceProfilesSmokeTest#guestCanCreateAndResetChannelSponsorBlockOverrides,net.wingress.mobivious.SabrPlaybackSmokeTest#preferSabrPreviewIgnoresStandardWhenAvailable
+```
+
+The last command was the original-source comparison. Local evidence is in
+`.tools/playback-mode-before.log`, `.tools/playback-mode-focused.log`,
+`.tools/playback-mode-device-results/`, `.tools/playback-mode-baseline-other-results/`
+and `.tools/playback-mode-final-device.log`. The screenshots
+`.tools/playback-mode-prefer-sabr.png` and `.tools/playback-mode-companion-only.png`
+were reviewed for matching row labels and checkmarks. The fixed debug package was
+installed on the emulator. No release APK was distributed.
+
+From `android/`, `JAVA_HOME=/opt/android-studio/jbr ./gradlew :app:testDebugUnitTest :app:lintDebug --offline --console=plain`
+passed 531 JVM tests with one opt-in `SabrMediaTest#webmMedia` skip and no failures.
+Debug lint reported zero errors and 42 warnings. The initial invocation with
+system Java could not find a compiler, so the documented Android Studio JDK was
+used. The successful log is `.tools/playback-mode-jvm-lint-final.log`.
+Documentation fingerprint/link checks and `git diff --check` passed.
+
 
 ## Phase 5 rollout acceptance — 27 December 2026
 

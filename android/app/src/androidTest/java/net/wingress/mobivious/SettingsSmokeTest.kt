@@ -323,20 +323,35 @@ class SettingsSmokeTest {
     }
     @Test fun playbackModePersistsPerProfile() {
         fun choose(expected: PlaybackMode, next: PlaybackMode) {
-            open("Playback")
-            compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Playback mode"))
             compose.onNodeWithText("Playback mode").performClick()
             compose.onNode(hasText(expected.label) and hasAnyAncestor(isPopup())).assertIsSelected()
             compose.onNode(hasText(next.label) and hasAnyAncestor(isPopup())).performClick()
-            save("Playback")
+            until { activity.model.preferenceSaves.edits.value.isEmpty() }
+            assertEquals(next, activity.model.store.playbackMode())
+            compose.onNodeWithText("Playback mode").assert(hasText(next.label)).assertIsDisplayed()
+            compose.onNodeWithText("Playback mode").performClick()
+            compose.onNode(hasText(next.label) and hasAnyAncestor(isPopup())).assertIsSelected()
+            compose.onNode(hasText(next.label) and hasAnyAncestor(isPopup())).performClick()
+        }
+        fun openPlaybackMode() {
+            open("Playback")
+            compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Playback mode"))
         }
         val guest = activity.model.api.context()
         val store = activity.model.store
         val original = store.playbackMode()
         try {
             store.playbackMode(PlaybackMode.AUTOMATIC)
+            openPlaybackMode()
             choose(PlaybackMode.AUTOMATIC, PlaybackMode.PREFER_SABR)
+            choose(PlaybackMode.PREFER_SABR, PlaybackMode.COMPANION_ONLY)
+            choose(PlaybackMode.COMPANION_ONLY, PlaybackMode.AUTOMATIC)
+            choose(PlaybackMode.AUTOMATIC, PlaybackMode.PREFER_SABR)
+            captureWatchScreenshot("playback-mode-prefer-sabr")
             recreate()
+            compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Playback mode"))
+            compose.onNodeWithText("Playback mode").assert(hasText(PlaybackMode.PREFER_SABR.label))
+            save("Playback")
             assertEquals(PlaybackMode.PREFER_SABR, SessionStore(activity).playbackMode())
             assertEquals(PlaybackMode.AUTOMATIC, store.playbackMode(guest.copy(server = "https://other.example")))
             compose.runOnUiThread { activity.model.action { activity.model.login("Fixture", "transient-password") } }
@@ -344,7 +359,11 @@ class SettingsSmokeTest {
             val accountMode = store.playbackMode()
             try {
                 val before = state().getJSONObject("preferences").toString()
-                choose(accountMode, PlaybackMode.COMPANION_ONLY)
+                openPlaybackMode()
+                choose(accountMode, PlaybackMode.AUTOMATIC)
+                choose(PlaybackMode.AUTOMATIC, PlaybackMode.COMPANION_ONLY)
+                captureWatchScreenshot("playback-mode-companion-only")
+                save("Playback")
                 assertEquals(PlaybackMode.COMPANION_ONLY, SessionStore(activity).playbackMode())
                 assertEquals(PlaybackMode.PREFER_SABR, store.playbackMode(guest))
                 assertEquals(before, state().getJSONObject("preferences").toString())

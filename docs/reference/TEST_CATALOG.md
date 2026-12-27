@@ -1193,13 +1193,14 @@ Test support/helper file; no declared `@Test` methods.
 
 ### DeviceProfileStorageTest
 
-[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/DeviceProfileStorageTest.kt) — Actual device profile persistence, identity transfers, stale writes, journal restoration and purge coverage.
+[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/DeviceProfileStorageTest.kt) — Actual device profile persistence, identity transfers, stale writes, journal restoration and purge coverage. Checks observable playback mode on committed writes and profile changes.
 
 - `playbackJournalMigratesWithIdentitySurvivesRestartAndPurgesWithItsOwner`
 - `legacyCommentSourcesRestoreWithoutCrossingGuestAccountOrInstanceBoundaries`
 - `guestTwoAccountsAndRestartRestoreOnlyTheirOwnDeviceSaves`
 - `capturedWritesRejectSwitchesAndTokenReplacement`
 - `trendingCategoryPersistsByAccountAndInstanceAndRejectsStaleWrites`
+- `observedPlaybackModeFollowsCurrentProfileAndCommittedWrites`
 - `stableRenamesAndUsernameReuseRemainSeparate`
 - `legacyRenameAndConfirmedSessionUpgradeTransferOnlyTheirOwnProfile`
 - `switchingInstancesAndBackDoesNotDeleteGuestSaves`
@@ -1654,7 +1655,7 @@ Test support/helper file; no declared `@Test` methods.
 
 ### SettingsSmokeTest
 
-[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/SettingsSmokeTest.kt) — Automatic per-field saves and invalid/failed edits, playback/codec settings, device appearance persistence, recreation/account isolation and System mode updates. Checks local playback mode persistence across recreation and profiles.
+[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/SettingsSmokeTest.kt) — Automatic per-field saves and invalid/failed edits, playback/codec settings, device appearance persistence, recreation/account isolation and System mode updates. Checks immediate playback mode row and menu updates, recreation and profile persistence.
 
 - `legacyCommentsNormalizeForGuestsAndAccountsAndFailedTogglesRetryAfterRecreation`
 - `openingLinksIsReachableAndSurvivesRecreation`
@@ -1818,4 +1819,4 @@ Test support/helper file; no declared `@Test` methods.
 - `playbackUpdatesInBackgroundAndCompletionKeepsTheWatchedBadge`
 - `refreshFailureRetainsStateAndSignOutHidesAccountIndicators`
 
-Inventory total: **1094 declared test methods** (including ignored tests).
+Inventory total: **1095 declared test methods** (including ignored tests).

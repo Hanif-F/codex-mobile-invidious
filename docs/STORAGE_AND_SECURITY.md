@@ -11,7 +11,7 @@ Paths describe Android sandbox locations, not host repository paths.
 | SharedPreferences `mobivious` | Selected server, encrypted current session, local profile values, migration version, device-wide accent settings; dormant legacy colored-background/adaptive-control keys. |
 | AndroidKeyStore alias `mobivious.session` | AES key for session encryption; the key is not a checked-in file. |
 | `verification.<SHA-256(origin)>` preference keys | AES-GCM encrypted instance passes/expiry; origin is authenticated as additional data. Independent of account sign-out; expired/rejected passes are not used. |
-| `device.v2.<SHA-256>.…` preference keys | Account/guest + normalized instance-owned background/PiP, guest preferences, category/sort, chat appearance/delay, resume positions, playback sync journal/settings, search assistance/recents and visibility snapshots. |
+| `device.v2.<SHA-256>.…` preference keys | Account/guest + normalized instance-owned playback mode, background/PiP, guest preferences, category/sort, chat appearance/delay, resume positions, playback sync journal/settings, search assistance/recents and visibility snapshots. |
 | `cacheDir/feeds/` | Selected successful feed/search response snapshots, hashed keys, bounded count/age/size. |
 | SQLite `downloads.db`, schema version 1 | Table `downloads(id TEXT PRIMARY KEY, record TEXT NOT NULL)` storing JSON download journals. Upgrade hook currently has no migration logic. |
 | `getExternalFilesDir(null)/downloads/<UUID>/` | App-specific video/audio/caption/thumbnail/avatar assets; selected tracks plus unique attempt filenames. |
