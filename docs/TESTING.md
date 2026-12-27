@@ -59,6 +59,15 @@ Production timeouts and real-dispatcher concurrency cases remain unchanged.
 Measured timings and runner acceptance are recorded in
 [the verification report](../VERIFICATION.md#testing-workflow-optimization--21-october-2026).
 
+## Video zoom
+
+`VideoGeometryTest` checks focal zoom, viewport changes, limits and pan bounds.
+`PlaybackVisibilitySmokeTest#pinchPanRestoreAndResetOnClose` uses two-pointer
+input and captures the player at fit, after zoom and after pan. It checks
+fullscreen, mini player, PiP on supported devices, close/reopen and queue
+advance. Inspect the `zoom-*.png` files in the debug app's external files
+directory for picture clipping and stable control placement.
+
 ## Library deletion and scroll position
 
 `SearchHistorySmokeTest#historyDeletionKeepsLaterSearchResultsThroughFailuresAndRetry`

@@ -674,6 +674,7 @@ Generated inventory of declared `@Test` methods. Names describe intended coverag
 
 [Source](../../android/app/src/test/java/net/wingress/mobivious/VideoGeometryTest.kt) — Video Geometry declared scenarios; exact cases are enumerated in the test catalog.
 
+- `pinchKeepsFocusClampsPanAndResetsAtFit`
 - `watchResizingInterpolatesFittedHeightsAndLeavesSmallerVideosAlone`
 - `commentsOverrideResizingAndProgressStaysWithinBounds`
 - `portraitVideosUseMoreWatchSpaceAndRespectCommentsCap`
@@ -1476,6 +1477,7 @@ Explicit Ignore: "Emulator 37.2.12 host gfxstream TextureResize SIGSEGV during a
 
 [Source](../../android/app/src/androidTest/java/net/wingress/mobivious/PlaybackVisibilitySmokeTest.kt) — Playback Visibility Smoke declared scenarios; exact cases are enumerated in the test catalog.
 
+- `pinchPanRestoreAndResetOnClose`
 - `swipesMinimizeAndRestoreTheSameLiveSurfaceAndPreservePausedPlayback`
 - `portraitBrowsingResizeKeepsTheLiveSurfaceSessionAndSelections`
 - `incompleteAndCanceledDragsReturnAndBothSidewaysDirectionsStopPlayback`
@@ -1821,4 +1823,4 @@ Test support/helper file; no declared `@Test` methods.
 - `playbackUpdatesInBackgroundAndCompletionKeepsTheWatchedBadge`
 - `refreshFailureRetainsStateAndSignOutHidesAccountIndicators`
 
-Inventory total: **1097 declared test methods** (including ignored tests).
+Inventory total: **1099 declared test methods** (including ignored tests).

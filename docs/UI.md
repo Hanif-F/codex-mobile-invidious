@@ -140,6 +140,11 @@ survives recreation, window changes, drawers and minimization and resets for a n
 queue occurrence. Videos whose fitted height already meets the compact cap leave
 scrolling entirely to the list.
 
+On regular video, a two-finger pinch scales the picture around the fingers.
+While magnified, one-finger drags pan within the picture bounds. The player
+clips the video and its annotations together. Captions, chat and playback
+controls retain their normal size. The fullscreen system edge stays available.
+
 ## Theme and components
 
 Drawers, modal sheets and full-screen action panels share a flat panel header and

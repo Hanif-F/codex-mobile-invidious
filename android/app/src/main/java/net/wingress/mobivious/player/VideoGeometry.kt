@@ -1,5 +1,38 @@
 package net.wingress.mobivious.player
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+
+/** Pan is a fraction of the enlarged picture, independent of the current player size. */
+internal data class VideoZoom(val scale: Float = 1f, val pan: Offset = Offset.Zero) {
+    fun translation(viewport: Size, ratio: Float): Offset {
+        val picture = fitted(viewport, ratio)
+        return bounded(Offset(pan.x * picture.width, pan.y * picture.height), picture, viewport)
+    }
+
+    fun transform(viewport: Size, ratio: Float, focus: Offset, factor: Float, delta: Offset): VideoZoom {
+        if (viewport.isEmpty() || !factor.isFinite() || factor <= 0f) return this
+        val next = VideoZoom((scale * factor).coerceIn(1f, 8f))
+        if (next.scale == 1f) return next
+        val picture = next.fitted(viewport, ratio)
+        val anchor = focus - Offset(viewport.width / 2, viewport.height / 2)
+        val target = anchor + (translation(viewport, ratio) - anchor) * (next.scale / scale) + delta
+        val offset = bounded(target, picture, viewport)
+        return next.copy(pan = Offset(offset.x / picture.width, offset.y / picture.height))
+    }
+
+    private fun fitted(viewport: Size, ratio: Float) = Size(
+        minOf(viewport.width, viewport.height * ratio) * scale,
+        minOf(viewport.height, viewport.width / ratio) * scale,
+    )
+
+    private fun bounded(offset: Offset, picture: Size, viewport: Size): Offset {
+        val x = maxOf(0f, (picture.width - viewport.width) / 2)
+        val y = maxOf(0f, (picture.height - viewport.height) / 2)
+        return Offset(offset.x.coerceIn(-x, x), offset.y.coerceIn(-y, y))
+    }
+}
+
 /** Geometry is bound to one media item; decoder dimensions already include rotation. */
 data class VideoGeometry(val mediaId: String = "", val width: Int = 0, val height: Int = 0, val pixelRatio: Float = 1f) {
     val ratio: Float? get() = (width.toDouble() * pixelRatio / height).toFloat()

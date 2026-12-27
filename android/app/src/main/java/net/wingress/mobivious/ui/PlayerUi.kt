@@ -29,6 +29,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import net.wingress.mobivious.player.VideoZoom
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.StrokeCap
@@ -95,6 +97,11 @@ internal fun VideoPlayer(
     LaunchedEffect(statisticsVisible) { vm.playbackStatistics.visible(statisticsVisible) }
     DisposableEffect(vm) { onDispose { vm.playbackStatistics.visible(false) } }
     val immersive = playback.projection != Projection.FLAT
+    val session by vm.videoZoom.collectAsStateWithLifecycle()
+    val zoomSession = session.takeIf { controls && playback.videoEnabled && !immersive && presentation != PlayerPresentation.MINI }
+    val zoom = zoomSession?.zoom ?: VideoZoom()
+    var viewport by remember { mutableStateOf(Size.Zero) }
+    val translation = zoom.translation(viewport, playback.displayGeometry.layoutRatio)
     LaunchedEffect(controls, presentation, lifecycle, playback.videoEnabled, playback.details, viewing.annotations) {
         vm.configurePlayerTools(controls && presentation != PlayerPresentation.MINI && lifecycle.isAtLeast(Lifecycle.State.RESUMED))
     }
@@ -178,6 +185,7 @@ internal fun VideoPlayer(
     // A new pointer-input key cancels any pending single/double tap on media changes or PiP entry.
     Box(modifier.graphicsLayer { alpha = surfaceAlpha }.background(Color.Black).testTag("player-surface")
         .onGloballyPositioned {
+            viewport = Size(it.size.width.toFloat(), it.size.height.toFloat())
             inputOrigin = it.positionInRoot()
             vm.playbackStatistics.viewport(it.size.width, it.size.height, density.density)
             val bounds = it.boundsInWindow()
@@ -187,7 +195,8 @@ internal fun VideoPlayer(
             if (immersive && playback.videoEnabled) ProjectedVideoSurface(playback, controller, Modifier.fillMaxSize(),
                 rememberCaptionAppearance(vm), viewing, controls && presentation != PlayerPresentation.MINI,
                 failure = { if (vm.queue.value.currentKey == viewing.occurrence && vm.api.context() == viewing.context) vm.viewingFailed() }, pan = vm::panViewing)
-            else PlaybackVideoSurface(playback, controller, Modifier.fillMaxSize(), rememberCaptionAppearance(vm))
+            else PlaybackVideoSurface(playback, controller, Modifier.fillMaxSize(), rememberCaptionAppearance(vm),
+                zoom.scale, translation)
         }
         else playback.details?.video?.let { video ->
             ChannelSpoilerArtwork(vm, video, Modifier.fillMaxSize(), playbackOccurrence = spoilerQueue.currentKey, offline = playback.downloadId != null) {
@@ -198,7 +207,7 @@ internal fun VideoPlayer(
         if (controls && chromeVisible) PlayerSeekPreview(preview, Modifier.matchParentSize())
         PlayerControlsDim(controls && visible && chromeVisible, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().testTag("player-gestures")
-        .pointerInput(playback.mediaId, controls, presentation, gesturesEnabled, exploring, gestureKey, immersive) {
+        .pointerInput(playback.mediaId, controls, presentation, gesturesEnabled, exploring, gestureKey, immersive, zoomSession) {
             if (!gesturesEnabled) return@pointerInput
             if (controls || presentation == PlayerPresentation.MINI) coroutineScope {
                 var single: Job? = null
@@ -212,9 +221,9 @@ internal fun VideoPlayer(
                         if (!PlayerGestureRules.acceptsStart(presentation, down.position.y + inputOrigin.y, fullscreenTopEdge)) null
                         else viewingGesture(down, vm::panViewing, claim)
                     } else playerGesture(down, presentation, if (exploring) null else currentDrag,
-                        position = { it + inputOrigin }, fullscreenTopEdge = fullscreenTopEdge) {
-                        single?.cancel(); firstTime = Long.MIN_VALUE; vm.cancelAccumulatedSeek()
-                    }) ?: return@awaitEachGesture
+                        position = { it + inputOrigin }, fullscreenTopEdge = fullscreenTopEdge,
+                        session = if (exploring) null else zoomSession, ratio = current.displayGeometry.layoutRatio,
+                        claim = claim)) ?: return@awaitEachGesture
                     if (presentation == PlayerPresentation.MINI) { onRestore?.invoke(); return@awaitEachGesture }
                     val direction = zone(up.position.x)
                     if (vm.pendingSeek.value != null) {
@@ -257,7 +266,13 @@ internal fun VideoPlayer(
         })
         // Picture overlays stay above the decoder and gestures, below playback controls.
         // An overlay covering the footer must not intercept fullscreen or seeking taps.
-        if (controls && presentation != PlayerPresentation.MINI) AnnotationOverlays(vm, playback, Modifier.matchParentSize())
+        if (controls && presentation != PlayerPresentation.MINI) AnnotationOverlays(vm, playback,
+            Modifier.matchParentSize().graphicsLayer {
+                scaleX = zoom.scale
+                scaleY = zoom.scale
+                translationX = translation.x
+                translationY = translation.y
+            })
         pictureOverlay()
         if (controls) {
             val timelinePosition = scrubSession?.targetMs ?: pendingSeek?.target(playback.duration) ?: playback.position

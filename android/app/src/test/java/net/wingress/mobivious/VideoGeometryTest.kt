@@ -3,8 +3,24 @@ package net.wingress.mobivious
 import net.wingress.mobivious.player.VideoGeometry
 import org.junit.Assert.*
 import org.junit.Test
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import net.wingress.mobivious.player.VideoZoom
 
 class VideoGeometryTest {
+    @Test fun pinchKeepsFocusClampsPanAndResetsAtFit() {
+        val viewport = Size(400f, 200f)
+        val zoom = VideoZoom().transform(viewport, 2f, Offset(300f, 100f), 2f, Offset.Zero)
+        assertEquals(Offset(-100f, 0f), zoom.translation(viewport, 2f))
+        val moved = zoom.transform(viewport, 2f, Offset.Zero, 1f, Offset(600f, -300f))
+        assertEquals(Offset(200f, -100f), moved.translation(viewport, 2f))
+        val rotated = moved.translation(Size(200f, 400f), 2f)
+        assertEquals(100f, rotated.x, .001f)
+        assertEquals(0f, rotated.y, .001f)
+        assertEquals(8f, moved.transform(viewport, 2f, Offset.Zero, 10f, Offset.Zero).scale, 0f)
+        assertEquals(VideoZoom(), moved.transform(viewport, 2f, Offset.Zero, .1f, Offset.Zero))
+    }
+
     @Test fun watchResizingInterpolatesFittedHeightsAndLeavesSmallerVideosAlone() {
         val portrait = VideoGeometry("portrait", 1080, 1920)
         assertEquals(490f, portrait.embeddedHeight(400f, 700f, false, 0f), .01f)

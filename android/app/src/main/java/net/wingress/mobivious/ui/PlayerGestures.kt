@@ -1,5 +1,10 @@
 package net.wingress.mobivious.ui
 
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.unit.toSize
+import net.wingress.mobivious.player.VideoZoom
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.*
@@ -10,6 +15,10 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import kotlin.math.abs
+
+internal class VideoZoomSession {
+    var zoom by mutableStateOf(VideoZoom())
+}
 
 internal enum class PlayerPresentation { CLOSED, MINI, WATCH, FULLSCREEN }
 internal enum class PlayerDragAxis { VERTICAL, HORIZONTAL }
@@ -62,7 +71,7 @@ internal interface PlayerDragHandler {
     fun start(axis: PlayerDragAxis)
     fun move(displacement: Offset)
     fun end(velocity: Offset)
-    fun cancel()
+    fun cancel(immediate: Boolean = false)
 }
 
 /** Immersive drags pan in either axis and never fall through to seek or minimize. */
@@ -98,6 +107,8 @@ internal suspend fun AwaitPointerEventScope.playerGesture(
     drag: PlayerDragHandler?,
     position: (Offset) -> Offset = { it },
     fullscreenTopEdge: Float = 0f,
+    session: VideoZoomSession? = null,
+    ratio: Float = 1f,
     claim: () -> Unit = {},
 ): PointerInputChange? {
     val start = position(down.position)
@@ -106,15 +117,44 @@ internal suspend fun AwaitPointerEventScope.playerGesture(
     val velocity = VelocityTracker().apply { addPosition(down.uptimeMillis, start) }
     var axis: PlayerDragAxis? = null
     var finished = false
+    var panning = false
     try {
         while (true) {
             val event = awaitPointerEvent()
-            if (event.changes.any { it.id != down.id && it.pressed }) return null
+            if (event.changes.any { it.id != down.id && it.pressed }) {
+                if (session == null) return null
+                if (axis != null) {
+                    drag?.cancel(immediate = true)
+                    finished = true
+                }
+                claim()
+                var pinch = event
+                while (true) {
+                    if (pinch.changes.any { it.isConsumed }) return null
+                    if (pinch.changes.count { it.pressed && it.previousPressed } >= 2) {
+                        session.zoom = session.zoom.transform(size.toSize(), ratio,
+                            pinch.calculateCentroid(useCurrent = false), pinch.calculateZoom(), pinch.calculatePan())
+                    }
+                    pinch.changes.forEach { it.consume() }
+                    if (pinch.changes.none { it.pressed }) return null
+                    pinch = awaitPointerEvent()
+                }
+            }
             val change = event.changes.firstOrNull { it.id == down.id } ?: return null
             if (change.isConsumed) return null
             val point = position(change.position)
             velocity.addPosition(change.uptimeMillis, point)
             val displacement = point - start
+            if (session != null && session.zoom.scale > 1f &&
+                (panning || displacement.getDistance() > viewConfiguration.touchSlop)) {
+                if (!panning) claim()
+                val delta = if (panning) change.positionChange() else displacement
+                panning = true
+                session.zoom = session.zoom.transform(size.toSize(), ratio, Offset.Zero, 1f, delta)
+                change.consume()
+                if (!change.pressed) return null
+                continue
+            }
             if (!change.pressed) {
                 if (axis != null) {
                     change.consume()

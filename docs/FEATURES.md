@@ -96,7 +96,13 @@ Global playback defaults apply when opening later videos. Online speed changes
 also update the saved speed default; most live track selections belong to the
 current occurrence. [Playback](PLAYBACK.md) explains exact selection rules.
 
-Swipe the expanded player down to minimize, and swipe the mini-player up or tap
+Pinch regular videos on the watch page or in fullscreen to zoom from 1× to
+8×. Drag with one finger to pan, even at the picture edges. Pinch back to
+1× to recenter and restore swipe navigation. Mini player and picture-in-picture
+show the full frame and restore your zoom on return. Switching videos or closing
+the player clears zoom. 360° videos keep their viewing gestures.
+
+At 1×, swipe the expanded player down to minimize, and swipe the mini-player up or tap
 it to restore. Swipe the mini-player sideways to close playback. A downward
 fullscreen swipe first returns to the watch page. Visible controls and accessible
 actions provide equivalent operations when touch exploration disables gestures.

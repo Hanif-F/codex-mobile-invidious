@@ -205,6 +205,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val captionAppearance = MutableStateFlow(store.captionAppearance())
     val captionFailure = app.captionFailure
     internal val playbackStatistics = app.playbackStatistics
+    // Replace the holder on each occurrence so late gesture events can only update the old one.
+    internal val videoZoom = MutableStateFlow(VideoZoomSession())
     val viewing = MutableStateFlow(ViewingState())
     private val annotationsController = AnnotationsController(viewModelScope, api::context, api::annotations)
     val annotations = annotationsController.state
@@ -566,6 +568,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (removed.isNotEmpty() || previousSource.count != source.count)
                     playlistContentsChanged(source.id, removed)
             }
+            if (previous.token != state.token || previous.context != state.context || previous.currentKey != state.currentKey)
+                videoZoom.value = VideoZoomSession()
             if (previous.currentKey != state.currentKey || previous.context != state.context) cancelAccumulatedSeek(false)
             if (viewing.value.occurrence != state.currentKey || viewing.value.context != state.context)
                 viewing.value = ViewingState(state.context, state.currentKey)
@@ -1565,7 +1569,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun nextQueue(direction: Int) { cancelAccumulatedSeek(false); if (direction > 0) controller.value?.seekToNextMediaItem() else controller.value?.seekToPreviousMediaItem() }
     fun repeatQueue(value: QueueRepeat) { controller.value?.repeatMode = when(value) { QueueRepeat.ONE -> Player.REPEAT_MODE_ONE; QueueRepeat.ALL -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF } }
     fun retryPlayback() { access.prompt(); cancelAccumulatedSeek(); queueCommand(PlaybackService.QUEUE_RETRY) }
-    fun closePlayer() { chatController.bind("", "", false); commentController.bind(null, false); cancelAccumulatedSeek(false); queueCommand(PlaybackService.QUEUE_CLOSE); contributionJob?.cancel(); dearrowContribution.value = DeArrowContributionState(); queueExpanded.value = false }
+    fun closePlayer() {
+        videoZoom.value = VideoZoomSession()
+        chatController.bind("", "", false); commentController.bind(null, false); cancelAccumulatedSeek(false); queueCommand(PlaybackService.QUEUE_CLOSE); contributionJob?.cancel(); dearrowContribution.value = DeArrowContributionState(); queueExpanded.value = false }
     fun undoBlock(value: BlockUndo) {
         if (value != blockUndo.value || value.context != api.context() || SystemClock.elapsedRealtime() > value.expires) return
         blockUndo.value = null

@@ -3,6 +3,10 @@ package net.wingress.mobivious.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import androidx.compose.ui.geometry.Offset
+import net.wingress.mobivious.R
 import android.widget.TextView
 import android.graphics.Color as AndroidColor
 import androidx.compose.ui.Modifier
@@ -38,21 +42,33 @@ internal fun PlayerView.removeBlackUiBackgrounds() {
 /** Every visible player uses the service's controller; changing layouts only changes its surface. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-internal fun PlaybackVideoSurface(playback: PlaybackState, controller: MediaController?, modifier: Modifier, appearance: CaptionAppearance = CaptionAppearance()) {
+internal fun PlaybackVideoSurface(
+    playback: PlaybackState, controller: MediaController?, modifier: Modifier,
+    appearance: CaptionAppearance = CaptionAppearance(), scale: Float = 1f, translation: Offset = Offset.Zero,
+) {
     // PiP stays STARTED even though the activity is no longer RESUMED.
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val keepAwake = controller != null && playback.keepVideoScreenOn(lifecycleState.isAtLeast(Lifecycle.State.STARTED))
     AndroidView(
         factory = { context ->
-            PlayerView(context).apply {
+            val view = LayoutInflater.from(context).inflate(R.layout.clip_preview, android.widget.FrameLayout(context), false) as PlayerView
+            view.apply {
+                // Allow the texture to fill letterbox bars. The outer player clips at its viewport.
+                clipChildren = false
+                (videoSurfaceView?.parent as ViewGroup).clipChildren = false
                 removeBlackUiBackgrounds()
                 useController = false
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
-                setEnableComposeSurfaceSyncWorkaround(true)
             }
         },
         update = {
+            it.videoSurfaceView?.apply {
+                scaleX = scale
+                scaleY = scale
+                translationX = translation.x
+                translationY = translation.y
+            }
             it.player = controller
             it.subtitleView?.applyCaptionAppearance(appearance)
             it.keepScreenOn = keepAwake

@@ -110,9 +110,9 @@ internal class PlayerPresentationState(initial: PlayerPresentation, private val 
             }
             settle(complete, closed)
         }
-        override fun cancel() {
+        override fun cancel(immediate: Boolean) {
             if (dragging) {
-                if (fullscreen) cancelMotion()
+                if (fullscreen || immediate) cancelMotion()
                 else { dragging = false; settle(false, closed) }
             }
         }

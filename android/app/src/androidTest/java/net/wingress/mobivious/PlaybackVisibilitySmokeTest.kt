@@ -132,6 +132,95 @@ class PlaybackVisibilitySmokeTest {
         compose.waitForIdle()
     }
 
+    @Test fun pinchPanRestoreAndResetOnClose() {
+        openVideo()
+        val controller = activity.model.controller.value!!
+        ui { controller.pause() }
+        awake(false)
+        val gestures = compose.onNodeWithTag("player-gestures")
+        fun pinch(from: Float, to: Float) {
+            gestures.performTouchInput {
+                fun point(distance: Float) = Offset(width * (.5f + distance), height * .32f)
+                down(0, point(-from))
+                down(1, point(from))
+                updatePointerTo(0, point(-to))
+                updatePointerTo(1, point(to))
+                move()
+                up(1)
+                up(0)
+            }
+            compose.waitForIdle()
+        }
+        fun surface() = playerViews().single().videoSurfaceView!!
+        fun verifyScale(expected: Float) {
+            until { compose.runOnIdle { kotlin.math.abs(surface().scaleX - expected) < .01f } }
+        }
+        fun screenshot(name: String): Bitmap {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val screen = instrumentation.uiAutomation.takeScreenshot()
+            val bounds = gestures.fetchSemanticsNode().boundsInWindow
+            val image = Bitmap.createBitmap(screen, bounds.left.toInt(), bounds.top.toInt(),
+                bounds.width.toInt(), bounds.height.toInt())
+            screen.recycle()
+            java.io.File(instrumentation.targetContext.getExternalFilesDir(null), "zoom-$name.png")
+                .outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            return image
+        }
+        showControls()
+        val original = screenshot("fit")
+        pinch(.1f, .3f)
+        verifyScale(3f)
+        val enlarged = screenshot("enlarged")
+        assertFalse(original.sameAs(enlarged))
+        playerDrag(dy = 100f)
+        gestures.assertIsDisplayed()
+        ui { assertTrue(surface().translationY > 0f) }
+        val panned = screenshot("pan")
+        assertFalse(enlarged.sameAs(panned))
+        listOf(original, enlarged, panned).forEach { it.recycle() }
+        showControls()
+        compose.onNodeWithContentDescription("Full screen").performClick()
+        until { compose.onAllNodesWithContentDescription("Exit full screen").fetchSemanticsNodes().isNotEmpty() }
+        verifyScale(3f)
+        pinch(.1f, .35f)
+        verifyScale(8f)
+        compose.onNodeWithContentDescription("Exit full screen").performClick()
+        until { compose.onAllNodesWithContentDescription("Minimize player").fetchSemanticsNodes().isNotEmpty() }
+        verifyScale(8f)
+        showControls()
+        compose.onNodeWithContentDescription("Minimize player").performClick()
+        compose.onNodeWithTag("mini-player").assertIsDisplayed()
+        verifyScale(1f)
+        compose.onNodeWithTag("mini-player-preview").performClick()
+        verifyScale(8f)
+        pinch(.35f, .03f)
+        verifyScale(1f)
+        ui {
+            assertEquals(0f, surface().translationY, .01f)
+            assertFalse(controller.playWhenReady)
+        }
+        pinch(.1f, .3f)
+        verifyScale(3f)
+        ui { activity.model.closePlayer() }
+        until { activity.model.queue.value.token.isEmpty() }
+        openVideo()
+        verifyScale(1f)
+        pinch(.1f, .3f)
+        verifyScale(3f)
+        if (activity.supportsPip()) {
+            ui { activity.enterPip() }
+            until { activity.isInPictureInPictureMode }
+            verifyScale(1f)
+            foreground()
+            verifyScale(3f)
+        }
+        ui { activity.model.insertQueue(Video("testvideo02", "Next video"), true) }
+        until { activity.model.queue.value.items.size == 2 }
+        ui { activity.model.seekTo(119_700) }
+        until { activity.model.playback.value.mediaId == "testvideo02" && activity.model.playback.value.playing }
+        verifyScale(1f)
+    }
+
     @Test fun swipesMinimizeAndRestoreTheSameLiveSurfaceAndPreservePausedPlayback() {
         openVideo()
         val controller = activity.model.controller.value!!

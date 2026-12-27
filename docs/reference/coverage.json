@@ -51,7 +51,7 @@
       "area": "Build configuration",
       "guide": "docs/DEVELOPMENT.md",
       "description": "App ID/version/SDK, signing/build variants, release/benchmark R8 and resource shrinking, Java target and runtime/test dependencies. Pins MockWebServer for JVM and Android tests.",
-      "sha256": "13d2e0bff292528ef3e7632358f273e555e89388280514192b731c65befd7d82"
+      "sha256": "378f98dd4db02ba8f5b26cc4d6eba43caab332ea7fe9eac3456e3eb618bda836"
     },
     "android/app/proguard-rules.pro": {
       "area": "Build configuration",
@@ -339,7 +339,7 @@
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
       "description": "Playback Visibility Smoke declared scenarios; exact cases are enumerated in the test catalog.",
-      "sha256": "b8eb0baa0b123e4e5f2a196232ab7f75a118fa753e495ff8cae97c26d5a15a28"
+      "sha256": "ae8933e35a648667ce213fe6c752f300cf5fa3dc37702ea5282e67df4206d064"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/PlayerControlsPresentationTest.kt": {
       "area": "Android device tests",
@@ -842,8 +842,8 @@
     "android/app/src/main/java/net/wingress/mobivious/player/VideoGeometry.kt": {
       "area": "Playback",
       "guide": "docs/PLAYBACK.md",
-      "description": "Decoded aspect ratio, embedded sizing, orientation and exact bounded PiP fractions.",
-      "sha256": "1704bb154a8b1d3af2097098e508c832fa8f0f7c5b8e42ec4f512d6779af52ca"
+      "description": "Decoded aspect ratio, embedded sizing, focal zoom and pan bounds, orientation and bounded PiP fractions.",
+      "sha256": "08d400a2f1e348d6b6ea32aae785ad85104e44702074a0374cb39952179f2c4f"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/VideoSelection.kt": {
       "area": "Playback",
@@ -903,7 +903,7 @@
       "area": "Compose UI",
       "guide": "docs/ARCHITECTURE.md",
       "description": "App-facing StateFlows, navigation snapshots, retained library reloads after deletion, account actions, preference writes and MediaController coordination. Integrates session playback statistics. Saves profile-local playback mode through the existing settings pipeline.",
-      "sha256": "4f24b1b32e63dcf717accc348bc842bafc765d9318733544befb2a83109c4432"
+      "sha256": "576e3018c09df1a26aca65e9115520e41325667583d14d96b518f0408715348f"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/AppWindowLayout.kt": {
       "area": "Compose UI",
@@ -1046,8 +1046,8 @@
     "android/app/src/main/java/net/wingress/mobivious/ui/PlaybackVideoSurface.kt": {
       "area": "Compose UI",
       "guide": "docs/PLAYBACK.md",
-      "description": "Service-owned native video surface, screen-awake lifecycle, transparent caption/error backgrounds and slate loading shutters.",
-      "sha256": "b262a0c3df6ade7354ad3f7eee5409340d053536968680e86ebc2b9a7f6683eb"
+      "description": "Service-backed video texture, picture transforms, screen-awake lifecycle and caption/error backgrounds.",
+      "sha256": "3115e1a72bd15713a65e1000b3667c6cbbdc654234b371e3c51c1602da30b73f"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/PlayerControlsUi.kt": {
       "area": "Compose UI",
@@ -1058,20 +1058,20 @@
     "android/app/src/main/java/net/wingress/mobivious/ui/PlayerGestures.kt": {
       "area": "Compose UI",
       "guide": "docs/PLAYBACK.md",
-      "description": "Presentation modes, touch-exploration observation, density-independent drag arbitration and cancellation.",
-      "sha256": "a3723f55b20c9bd337776024094253d4b0b0d928b82d2878c6f5c5abd6675cf6"
+      "description": "Presentation modes, touch exploration, pinch zoom, panning and presentation drag arbitration.",
+      "sha256": "eff0058df9dd47d037341a9cdb0322debce65dd06c5faa2f3d1852697e343166"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/PlayerPresentation.kt": {
       "area": "Compose UI",
       "guide": "docs/PLAYBACK.md",
       "description": "Single-surface mini/watch/fullscreen host, animations, modality/lifecycle gates and chat integration.",
-      "sha256": "995562e8dc1cb05293eca766617185297663ff504b04da6a36f291ca0d89a898"
+      "sha256": "9119f0a18c43dbe8268f904bd9cc36689172b10fc7df07e3f8f0dacc9d242efd"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/PlayerUi.kt": {
       "area": "Compose UI",
       "guide": "docs/PLAYBACK.md",
       "description": "Player controls, gestures, supported track selection and icon-bearing settings with VR metadata gating and expandable secondary actions. Integrates session playback statistics.",
-      "sha256": "600e829c30a15c303d9aea063443afc03ad74d3f0ab3e42c4017ca7f14cb493a"
+      "sha256": "1e8d261ee9222b0b262bebe90809337cdd23b46c36126cfc80949350f9786477"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/PlaylistUi.kt": {
       "area": "Compose UI",
@@ -1196,7 +1196,7 @@
     "android/app/src/main/res/layout/clip_preview.xml": {
       "area": "Android manifests and resources",
       "guide": "docs/LIBRARY.md",
-      "description": "Separate Media3 TextureView preview with native controls for clip editing.",
+      "description": "Media3 TextureView layout shared by playback and the separate clip preview, which enables native controls.",
       "sha256": "33af649e32b22363ad1dc233478a9f29121541e58406eaa485967cdf116f1eae"
     },
     "android/app/src/main/res/mipmap-anydpi/ic_launcher.xml": {
@@ -1455,7 +1455,7 @@
       "area": "JVM tests",
       "guide": "docs/TESTING.md",
       "description": "Video Geometry declared scenarios; exact cases are enumerated in the test catalog.",
-      "sha256": "74d4e2e755e570a345b1893eb79a472c5145249c66759764f8761645145f35b0"
+      "sha256": "c13711dd943f83ebc72f1f442bc44e5db6eed27b7817ba1c95ad089515bd9dc7"
     },
     "android/app/src/test/java/net/wingress/mobivious/VideoInformationTest.kt": {
       "area": "JVM tests",

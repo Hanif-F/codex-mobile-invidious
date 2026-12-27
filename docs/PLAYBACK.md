@@ -394,8 +394,9 @@ and appearance; [UI](UI.md#accessibility-and-verification) describes panel visib
 
 `PlayerPresentationState` animates Closed/Mini/Watch/Fullscreen without replacing
 service ownership. A single main PlayerView is moved/sized by the presentation
-host and preserves decoded geometry. Axis rules reserve vertical watch/fullscreen
-drags and mini horizontal dismissal; multi-touch/consumed gestures cancel safely.
+host and preserves decoded geometry. At 1×, vertical drags change presentation.
+Above 1×, drags pan even at a picture edge. A pinch cancels pending seeks
+and presentation drags. Horizontal drags dismiss the mini player.
 Controls, timeline and panels take priority. Touch exploration uses explicit
 controls/accessibility actions. The fullscreen top edge stays available to Android.
 
@@ -408,6 +409,14 @@ Seeking clamps to duration, link end or clip-relative bounds.
 PlayerView keeps the screen on only while a started lifecycle has active visible
 video intent without error/end; audio-only and hidden surfaces release screen
 wake ownership. The service's partial wake lock serves background media work.
+
+Regular video uses a Media3 TextureView. Zoom scales and translates that
+texture within the player while preserving the service player and decoded
+aspect ratio. Magnification (1×–8×) and pan as a fraction of the scaled image
+belong to the queue token, account context and current item occurrence.
+Rotation and fullscreen changes recompute the bounds. Mini player and PiP
+temporarily display the fitted frame. Closing or changing items resets zoom.
+
 PiP uses fitted decoded geometry clamped to Android's 1:2.39–2.39:1 bounds.
 Automatic PiP requires the configured local preference and active watch playing
 state. Explicit PiP uses the player command. Background disabled pauses outside
