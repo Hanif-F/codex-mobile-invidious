@@ -82,7 +82,7 @@ active account or guest and instance on this device.
 
 | Mode | Resolution behavior |
 | --- | --- |
-| Automatic (default) | HLS, DASH, then progressive if a usable native stream exists. Otherwise discover SABR. |
+| Automatic (default) | For live streams, try HLS, then SABR discovery, then any remaining native streams. For on-demand video, try HLS, DASH, progressive, then SABR. |
 | Prefer SABR | Discover SABR first, with native streams as fallback for an unsupported or unavailable path. |
 | Companion only | HLS, DASH, then progressive. Do not send SABR discovery requests. |
 

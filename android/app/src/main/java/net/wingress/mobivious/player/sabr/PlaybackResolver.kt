@@ -29,7 +29,8 @@ internal class PlaybackPlan(details: VideoDetails, server: String, mode: Playbac
             details.upcoming == true && !details.video.live ->
             PlaybackResolution.Failure(details.notice.ifBlank { "This video is unavailable." }, retryable = false)
         mode == PlaybackMode.COMPANION_ONLY -> standard ?: PlaybackResolution.Failure(NO_NATIVE_STREAM, retryable = false)
-        mode == PlaybackMode.AUTOMATIC -> standard
+        // Live metadata can advertise adaptive formats without a usable Companion manifest.
+        mode == PlaybackMode.AUTOMATIC -> standard?.takeIf { !details.video.live || it.stream.kind == StreamKind.HLS }
         else -> null
     }
 

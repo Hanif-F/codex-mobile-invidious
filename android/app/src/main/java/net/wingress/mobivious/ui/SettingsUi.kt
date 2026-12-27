@@ -223,7 +223,7 @@ private fun PreferenceSettingsScreen(vm: AppViewModel, page: String, prefs: Acco
                             selectedPlaybackMode) {
                             vm.requestLocalPreference(PlaybackMode.SAVE_KEY, "Playback", vm.store.playbackMode(context).key, it, context)
                         }
-                        Text("Automatic uses SABR through the instance proxy when standard streams are missing. Prefer SABR tries it first. Companion only skips SABR. Changes apply when you open or retry a video or preview.", style = MaterialTheme.typography.bodySmall)
+                        Text("Automatic uses SABR through the instance proxy when standard streams are missing or a live stream lacks HLS. SABR prefers AV1 when the codec is set to Auto. Prefer SABR tries it first. Companion only skips SABR. Changes apply when you open or retry a video or preview.", style = MaterialTheme.typography.bodySmall)
                         SettingsToggle("Background playback", "Keep playing when the app is in the background", background) { vm.setBackground(it, context) }
                         SettingsToggle("Picture in picture", "Allow the floating player when leaving a video", pip) { vm.setPip(it, context) }
                         Text("These options save immediately for this account or guest on this device.", style = MaterialTheme.typography.bodySmall)

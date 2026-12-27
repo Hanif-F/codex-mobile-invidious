@@ -135,7 +135,7 @@ internal class SabrFixture(
                 val metadata = JSONObject().put("videoId", path.substringAfterLast('/')).put("title", "test").put("lengthSeconds", if (missingDuration) 0 else seconds)
                 order.add("metadata")
                 if (standard) metadata.put("formatStreams", JSONArray().put(JSONObject().put("url", "/fixture.mp4")))
-                if (liveDash) metadata.put("liveNow", true)
+                if (liveDash) metadata.put("liveNow", true).put("dashUrl", "/unavailable.mpd")
                 when (availability) {
                     Availability.UPCOMING -> metadata.put("isUpcoming", true)
                     Availability.UNAVAILABLE -> metadata.put("title", "[Private video]").put("error", "Private video")

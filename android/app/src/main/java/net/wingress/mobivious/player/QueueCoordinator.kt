@@ -393,9 +393,10 @@ internal class QueueCoordinator(private val app: MobiviousApplication, private v
         val clippedItem = entry.clip?.let { clip -> item.buildUpon().setClippingConfiguration(MediaItem.ClippingConfiguration.Builder()
             .setStartPositionMs(clip.startMs).setEndPositionMs(clip.endMs).build()).build() } ?: item
         val snapshot = selection
-        val videoPolicy = if (sameOccurrence) state.videoSelection else VideoSelection.open(entry.key, prefs,
-            item.localConfiguration?.mimeType == MimeTypes.APPLICATION_MPD, state.videoSelection.revision + 1)
-        configureVideo(videoPolicy)
+        val dash = item.localConfiguration?.mimeType == MimeTypes.APPLICATION_MPD
+        val videoPolicy = if (sameOccurrence) state.videoSelection.copy(dash = dash)
+            else VideoSelection.open(entry.key, prefs, dash, state.videoSelection.revision + 1)
+        configureVideo(videoPolicy.copy(sabr = resolution is PlaybackResolution.Sabr))
         configureAudio(if (sameOccurrence) state.audioSelection else AudioSelection.open(entry.key, prefs,
             item.localConfiguration?.mimeType in listOf(MimeTypes.APPLICATION_MPD, MimeTypes.APPLICATION_M3U8)))
         player.trackSelectionParameters = (snapshot?.parameters ?: player.trackSelectionParameters).buildUpon()

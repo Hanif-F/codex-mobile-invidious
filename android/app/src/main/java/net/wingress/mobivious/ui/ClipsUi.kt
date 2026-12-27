@@ -341,7 +341,7 @@ private fun clippedDate(clip: Clip): String = DisplayFormats.timestamp(clip.crea
         if (vm.api.context() != owner) return@LaunchedEffect
         if (resolution is PlaybackResolution.Sabr) {
             val queue = vm.queue.value
-            selector.configure(queue.videoSelection)
+            selector.configure(queue.videoSelection.copy(dash = true, sabr = true))
             selector.configureAudio(queue.audioSelection)
         }
         val item = resolution.configure(MediaItem.Builder(), local)

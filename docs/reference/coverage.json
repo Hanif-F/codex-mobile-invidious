@@ -51,7 +51,7 @@
       "area": "Build configuration",
       "guide": "docs/DEVELOPMENT.md",
       "description": "App ID/version/SDK, signing/build variants, release/benchmark R8 and resource shrinking, Java target and runtime/test dependencies. Pins MockWebServer for JVM and Android tests.",
-      "sha256": "3e1273dcf98f2cbe29fda234f74697e6933cd88f83ed7737bbe40bb566ff2a36"
+      "sha256": "13d2e0bff292528ef3e7632358f273e555e89388280514192b731c65befd7d82"
     },
     "android/app/proguard-rules.pro": {
       "area": "Build configuration",
@@ -801,7 +801,7 @@
       "area": "Playback",
       "guide": "docs/PLAYBACK.md",
       "description": "Service-owned lazy resolution, source pagination and deletion, occurrence transitions, tracks, bounds, offline media, Music resume policy, clips and successor behavior. Integrates channel title and thumbnail rules. Checks occurrence ownership before installing resolved media. Uses indexed duration for metadata-only VOD bounds and resume. Uses the stored mode for online resolution and explicit Retry.",
-      "sha256": "223efcf170f7d47267f310c28aaec05cbaf4c0827ae6705ed4b25815328c0f3f"
+      "sha256": "a43b921e1981edb2fd42ba9c67c8b67819e621e8dd4efb54905d15bde08d781e"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/QueueSessionPlayer.kt": {
       "area": "Playback",
@@ -849,7 +849,7 @@
       "area": "Playback",
       "guide": "docs/PLAYBACK.md",
       "description": "Occurrence-owned Auto/Preset/Manual video policy and reload fallback.",
-      "sha256": "6484dec6030f6993680a34a39d40b110fea8a96e1fb989b1fcfe7422b39af0b1"
+      "sha256": "645a96eba069d278290867814067bec68b82aed997162ddf6c94584467bd12ad"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/WatchPlayerScroll.kt": {
       "area": "Playback",
@@ -963,7 +963,7 @@
       "area": "Compose UI",
       "guide": "docs/LIBRARY.md",
       "description": "Clip cards/details/share/delete, foreign-origin dialog, independent preview and draggable filmstrip editor. Shares online resolution with the queue. Resolves preview using the same mode and access gates as service playback.",
-      "sha256": "4b1d347f1eee2382a3f5983e6927d424050e3a14d36985dd655c1989bf2af514"
+      "sha256": "fcdd1cfd4284b619b097ff69c4548c69a35c50b03c84a8426da58a7cdf14a465"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/CommentsUi.kt": {
       "area": "Compose UI",
@@ -1107,7 +1107,7 @@
       "area": "Compose UI",
       "guide": "docs/SETTINGS.md",
       "description": "Settings category routing, automatic per-field preference feedback, server confirmation and About content; integrates channel title/thumbnail rules. Observes the local playback mode for immediate updates in Playback settings.",
-      "sha256": "46bf92a53175e3e3668ed8f2d82c3f70eceb0abb7f9b7f14983fc16a724a1dcf"
+      "sha256": "d514c67ff99b0c7e59814a39cddb7cf421b1da224d18c954b535a536c8bc9cab"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/SponsorBlockUi.kt": {
       "area": "Compose UI",
@@ -1443,7 +1443,7 @@
       "area": "JVM tests",
       "guide": "docs/TESTING.md",
       "description": "Stream Controls declared scenarios; exact cases are enumerated in the test catalog.",
-      "sha256": "514fa7bf2a5272aa3c6520d565a1daee2791a9f39e23537df1dcbcac6b687ecc"
+      "sha256": "0b30e4263ad40cc97759e3e9ca41de77b552ea0f84fbe18cba749fb3baac6754"
     },
     "android/app/src/test/java/net/wingress/mobivious/SubscriptionsTest.kt": {
       "area": "JVM tests",
@@ -2001,7 +2001,7 @@
       "area": "Playback",
       "guide": "docs/PLAYBACK.md",
       "description": "Plans and resolves standard or proxied SABR playback by profile-local mode, distinguishing terminal access from recoverable failure.",
-      "sha256": "58a2a5ab889a0f3a43a5a8e6f0e850eaa1a83e10b95f832090e03e17c88d505f"
+      "sha256": "8443aea9a20005e6d17e59c5e6ee9b50e4db57c2f87a21b39e44a574006836d2"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrMediaSource.kt": {
       "area": "Playback",
@@ -2031,13 +2031,13 @@
       "area": "Android device tests",
       "guide": "docs/SABR_PROTOCOL.md",
       "description": "Loopback UMP and live DASH fixtures, generated media, alternate audio, captions, renewal, access and playback-state recovery. Includes native playback, unavailable proxy and access response fixtures with request order.",
-      "sha256": "600fa7217ebf745ebd5bb19b09d552a8726a63db7fe67f599c76f7ffd6bba726"
+      "sha256": "3ef6b5b1a971aa91fa932a17758d8578fef86d43d1111cd8689333731dd22549"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/SabrPlaybackSmokeTest.kt": {
       "area": "Android device tests",
       "guide": "docs/SABR_PROTOCOL.md",
       "description": "Live and fixture playback, A/V synchronization, renewal, track and caption switching, independent clip preview, live window, history, SponsorBlock, PiP and notification controls. Verifies playback mode order and request counts, terminal access failures, fallback, and mode switching in preview.",
-      "sha256": "c54239a27f60539d1a22f382e5b03871c66564850f06dce623acc76c8c35b4d7"
+      "sha256": "7a5a7f085851bab821dfca9057691110c2e18c9b60c9c350b4e67c901f9452e7"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrWebm.kt": {
       "area": "Playback",
@@ -2079,7 +2079,7 @@
       "area": "Android device tests",
       "guide": "docs/SABR_PROTOCOL.md",
       "description": "Generated 120-second H.264 fixture with five-second indexed fragments.",
-      "sha256": "3580469248c9c8d7be8d4ca955863fc431fda50608fed5d3a7d7d531275343be"
+      "sha256": "9e48fa85b11a6fb7c5da127581c644ffae1fe99cdde45fc16c5d17c2340ad1bb"
     },
     "android/app/src/androidTest/assets/sabr-long-silence.mp4": {
       "area": "Android device tests",
@@ -2091,7 +2091,7 @@
       "area": "JVM tests",
       "guide": "docs/PLAYBACK.md",
       "description": "Playback resolution order, one attempt per path, terminal access and restriction failures, notices and cancellation.",
-      "sha256": "b9ce2862ebc6b033913fe06883d7d49ab62145453bf944229280fe92e593333f"
+      "sha256": "d1b4cdfca45499fe176aafc61de553d346e77d4dd4fcd3215663c86310acb7ac"
     }
   },
   "reviewedSourceState": "Music playback and patch release updates; current acceptance evidence and limitations are recorded in VERIFICATION.md.",

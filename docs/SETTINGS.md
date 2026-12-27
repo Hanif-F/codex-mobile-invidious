@@ -64,7 +64,7 @@ verified as Mobivious-owned websites; selection is manual. See
 | Speed | `speed` | 1 | 0.25–2 inclusive; UI offers quarter steps. Shared. |
 | Seek interval / `seekSeconds` | `seek_seconds` | 10 | 5, 10, 20 or 30 video seconds. Shared; applies to the next seek without reopening playback. |
 | Quality / `qualityDash` | `quality_dash` | `auto` | Auto, Best, Worst, 4320/2160/1440/1080/720/480/360/240/144p. Shared. |
-| Codec / `videoCodec` | `video_codec` | `auto` | Auto, AV1 (`av1`), H.264 (`h264`). Preference applies to DASH. Shared. |
+| Codec / `videoCodec` | `video_codec` | `auto` | Auto, AV1 (`av1`), H.264 (`h264`). Applies to DASH and SABR. Auto prefers AV1 for SABR on supported devices. Shared. |
 | Preferred audio / `preferredAudio` | `preferred_audio` | `original` | Original Audio, Original Audio (Stable Volume), or a supported language/region tag. Shared. |
 | Legacy annotations / `annotations` | `annotations` | false | Show archived overlays. Shared; current occurrence/menu and link overrides take precedence. |
 | Annotations on subscriptions / `annotationsSubscribed` | `annotations_subscribed` | false | Enable overlays for subscribed channels once the current account directory is loaded. Shared. |

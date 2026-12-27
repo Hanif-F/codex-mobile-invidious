@@ -25,6 +25,22 @@ class PlaybackPlanTest {
         assertFalse(absent.retryable)
     }
 
+    @Test fun automaticLiveRequiresHlsToSkipDiscovery() = runBlocking {
+        val live = both.copy(video = both.video.copy(live = true))
+        for (hls in listOf("", "  ", "data:,invalid")) {
+            val details = live.copy(hls = hls)
+            val plan = PlaybackPlan(details, server, AUTOMATIC)
+            val discovered = PlaybackResolution.Failure("discovery result")
+            assertSame(discovered, plan.resolve { discovered })
+            assertTrue(plan.resolve { throw ApiException(403, "blocked") } is PlaybackResolution.Failure)
+            assertEquals(StreamKind.DASH, (plan.resolve { throw SabrFailure("missing") } as PlaybackResolution.Standard).stream.kind)
+            assertTrue(PlaybackPlan(details, server, COMPANION_ONLY).immediate is PlaybackResolution.Standard)
+        }
+        assertTrue(PlaybackPlan(live, server, AUTOMATIC).immediate is PlaybackResolution.Standard)
+        assertTrue(PlaybackPlan(both.copy(hls = ""), server, AUTOMATIC).immediate is PlaybackResolution.Standard)
+        assertNull(PlaybackPlan(live.copy(hls = "", dash = "", fallback = "/live.mp4"), server, AUTOMATIC).immediate)
+    }
+
     @Test fun unavailableOrUnsupportedSabrIsAttemptedOnceAndOnlyFallsBackToUsableStreams() = runBlocking {
         for (failure in listOf(ApiException(404, "missing"), ApiException(503, "down"), SabrFailure("unsupported"))) {
             for (mode in listOf(AUTOMATIC, PREFER_SABR)) {

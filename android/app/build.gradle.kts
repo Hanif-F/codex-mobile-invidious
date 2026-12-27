@@ -14,8 +14,8 @@ android {
         applicationId = "net.wingress.mobivious"
         minSdk = 33
         targetSdk = 37
-        versionCode = 40
-        versionName = "0.14.0"
+        versionCode = 41
+        versionName = "0.14.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "ALLOW_FIXTURE_HTTP", "false")
     }

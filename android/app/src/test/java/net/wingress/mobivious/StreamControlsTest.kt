@@ -114,6 +114,19 @@ class StreamControlsTest {
     }
 
     private fun videos(vararg formats: Format) = StreamCatalog.choices(tracks(*formats), C.TRACK_TYPE_VIDEO)
+    @Test fun sabrAutoPrefersSupportedAv1WithoutChangingDashOrExplicitChoices() {
+        val choices = mixed()
+        val dash = VideoSelection.open("video", AccountPreferences(), true)
+        val sabr = dash.copy(sabr = true)
+        val h264 = choices.filter { it.codec == "H.264" }
+        assertEquals(choices, dash.adaptive(choices))
+        assertEquals(choices.filter { it.codec == "AV1" }, sabr.adaptive(choices))
+        assertEquals(h264, sabr.adaptive(h264))
+        assertEquals(h264, sabr.copy(codec = "h264").adaptive(choices))
+        assertEquals("AV1", sabr.copy(mode = VideoSelectionMode.PRESET, quality = "1080p").fixed(choices)?.codec)
+        assertEquals(h264.first(), sabr.select(h264.first().key).fixed(choices))
+    }
+
     private fun mixed() = videos(video("av-middle", 1080, 30f, 2_000_000, "av01"), video("h-low", 1080, 30f, 6_000_000),
         video("av-low", 1080, 30f, 1_000_000, "av01"), video("h-high", 1080, 30f, 8_000_000),
         video("av-high", 1080, 30f, 3_000_000, "av01"), video("h-middle", 1080, 30f, 7_000_000))

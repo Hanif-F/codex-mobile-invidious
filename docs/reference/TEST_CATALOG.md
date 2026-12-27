@@ -639,6 +639,7 @@ Generated inventory of declared `@Test` methods. Names describe intended coverag
 - `explicitDubMetadataTakesPrecedenceOverManifestDefaultRole`
 - `originalMarkerFromEitherSourceOverridesNonDefaultMetadata`
 - `explicitDubRoleOverridesDefaultMetadataWithoutAnAlternateRole`
+- `sabrAutoPrefersSupportedAv1WithoutChangingDashOrExplicitChoices`
 - `smallMenuGroupsRetainEveryRepresentationIncludingDuplicates`
 - `largeMenusKeepCodecExtremesWithoutPruningTheFullCatalog`
 - `equalExtremesUseOriginalOrderAndUnknownRatesDoNotBecomeLowVariants`
@@ -740,6 +741,7 @@ Generated inventory of declared `@Test` methods. Names describe intended coverag
 [Source](../../android/app/src/test/java/net/wingress/mobivious/player/sabr/PlaybackPlanTest.kt) — Playback resolution order, one attempt per path, terminal access and restriction failures, notices and cancellation.
 
 - `automaticAndCompanionOnlyNeverProbeWhenStandardIsAvailable`
+- `automaticLiveRequiresHlsToSkipDiscovery`
 - `unavailableOrUnsupportedSabrIsAttemptedOnceAndOnlyFallsBackToUsableStreams`
 - `restrictionsStopBothPathsAndPreserveServerNotices`
 
@@ -1819,4 +1821,4 @@ Test support/helper file; no declared `@Test` methods.
 - `playbackUpdatesInBackgroundAndCompletionKeepsTheWatchedBadge`
 - `refreshFailureRetainsStateAndSignOutHidesAccountIndicators`
 
-Inventory total: **1095 declared test methods** (including ignored tests).
+Inventory total: **1097 declared test methods** (including ignored tests).

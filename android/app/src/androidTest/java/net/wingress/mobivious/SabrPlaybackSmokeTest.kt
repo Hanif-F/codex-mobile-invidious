@@ -512,6 +512,12 @@ class SabrPlaybackSmokeTest {
             activity.enterPip()
         }
         until { activity.isInPictureInPictureMode && vm.playback.value.position > 25_500 }
+        // Reordering alone can leave the activity pinned on Android 16.
+        instrumentation.uiAutomation.waitForIdle(500, 5_000)
+        val expand = "am start --windowingMode 1 -n ${activity.packageName}/net.wingress.mobivious.MainActivity " +
+            "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER --activity-new-task"
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(expand))
+            .use { it.readBytes() }
         ui { activity.startActivity(Intent(activity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
         until { !activity.isInPictureInPictureMode && activity.lifecycle.currentState == Lifecycle.State.RESUMED }
         assertEquals(key, vm.queue.value.currentKey)

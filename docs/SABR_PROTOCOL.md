@@ -176,11 +176,13 @@ expiry during loading at or beyond 90 seconds, plays past 110 seconds and
 checks the selection after seeking back. A protection response terminates
 playback. The client does not attempt attestation or bypass restrictions.
 
-The loopback renewal case uses two generated 120-second tracks. From
+The loopback renewal case uses two generated 120-second tracks. Keep the
+video at 320×180 because the 32×32 clip stalled before rendering its first
+frame on the Android 16 emulator. From
 `android/` generate them with
 
 ```sh
-ffmpeg -f lavfi -i 'color=size=32x32:rate=5:duration=120' -c:v libx264 -threads 1 -g 25 -bf 0 -movflags +frag_keyframe+empty_moov+default_base_moof+global_sidx -y app/src/androidTest/assets/sabr-long-color.mp4
+ffmpeg -f lavfi -i 'color=size=320x180:rate=5:duration=120' -c:v libx264 -threads 1 -g 25 -bf 0 -movflags +frag_keyframe+empty_moov+default_base_moof+global_sidx -y app/src/androidTest/assets/sabr-long-color.mp4
 ffmpeg -f lavfi -i 'anullsrc=r=44100:cl=stereo:d=120' -c:a aac -movflags +frag_keyframe+empty_moov+default_base_moof+global_sidx -frag_duration 5000000 -y app/src/androidTest/assets/sabr-long-silence.mp4
 ```
 
