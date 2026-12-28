@@ -121,6 +121,34 @@ it. READY and clearing an error alone cannot create an unlimited retry loop.
 `MobiviousRecovery` log entries record codes, cause classes, available HTTP status/
 load stage and outcomes without signed URLs, credentials or response bodies.
 
+## Live controls and DVR
+
+The time label shows a red **● LIVE** for broadcasts. When playback falls more
+than three seconds behind Media3's default live position, the label changes to
+the delay and **Go Live**. That position includes the stream's playback latency.
+The statistics overlay measures distance from the end of the available window,
+so its value can be larger. Compact controls can omit the delay visually while
+keeping it in the accessibility description. Non-seekable streams and windows
+without a usable target keep the live label.
+
+**Go Live** cancels pending seeks, seeks to the default position and plays,
+even from pause. Ordinary resume keeps the paused frame within the DVR window.
+If it has expired, the player returns to the default position. A scrub target
+is adjusted for movement of the window between the last drag and release and
+clamped to the available interval.
+
+## Darken video
+
+Player settings → Darken video adjusts the picture by 0–90%. Reset returns to
+0%. The standard video texture fades against black and the projection renderer
+uses a black layer beneath subtitles. Captions, annotations and controls keep
+their brightness. This setting leaves device brightness unchanged.
+
+The value follows the queue occurrence across fullscreen, zoom, mini-player,
+PiP and buffer refresh. Audio only hides and suspends it. Closing playback,
+switching accounts or starting another occurrence clears it, even for the
+same video. It is never written to preferences or synced to the instance.
+
 ## Playback statistics
 
 Player settings → More → Playback statistics toggles an observational overlay.

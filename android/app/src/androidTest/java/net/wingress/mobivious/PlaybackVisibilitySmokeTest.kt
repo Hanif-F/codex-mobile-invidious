@@ -132,6 +132,49 @@ class PlaybackVisibilitySmokeTest {
         compose.waitForIdle()
     }
 
+    @Test fun darkeningFollowsPictureAcrossRefreshAndClearsOnNewOccurrence() {
+        openVideo()
+        val vm = activity.model
+        ui { vm.controller.value!!.pause() }
+        showControls()
+        compose.onNodeWithContentDescription("Player settings").performClick()
+        val slider = compose.onNodeWithContentDescription("Darken video")
+        fun set(percent: Float) {
+            slider.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(percent) }
+            until { vm.playback.value.darkenPercent == percent.toInt() }
+        }
+        fun pictureAlpha(alpha: Float) = until {
+            compose.runOnIdle { playerViews().singleOrNull()?.videoSurfaceView?.alpha?.let { kotlin.math.abs(it - alpha) < .01f } == true }
+        }
+        set(50f)
+        pictureAlpha(.5f)
+        captureWatchScreenshot("darken-settings")
+        compose.onNodeWithText("Reset").performClick()
+        pictureAlpha(1f)
+        set(90f)
+        compose.onNodeWithContentDescription("Close player settings").performClick()
+        pictureAlpha(.1f)
+        captureWatchScreenshot("darken-90")
+        ui { vm.refreshBuffer() }
+        until { vm.playback.value.playerState == Player.STATE_READY }
+        pictureAlpha(.1f)
+        ui { vm.audioOnly(true) }
+        pictureAlpha(1f)
+        showControls()
+        compose.onNodeWithContentDescription("Player settings").performClick()
+        compose.onNodeWithContentDescription("Close player settings").assertExists()
+        slider.assertDoesNotExist()
+        compose.onNodeWithContentDescription("Close player settings").performClick()
+        ui { vm.audioOnly(false) }
+        pictureAlpha(.1f)
+        val previous = vm.queue.value.currentKey
+        ui { vm.play("testvideo01") }
+        until { vm.queue.value.currentKey != previous && vm.playback.value.playing }
+        pictureAlpha(1f)
+        ui { vm.darkenVideo(40); vm.closePlayer() }
+        assertEquals(0, vm.playback.value.darkenPercent)
+    }
+
     @Test fun pinchPanRestoreAndResetOnClose() {
         openVideo()
         val controller = activity.model.controller.value!!
@@ -178,10 +221,13 @@ class PlaybackVisibilitySmokeTest {
         val panned = screenshot("pan")
         assertFalse(enlarged.sameAs(panned))
         listOf(original, enlarged, panned).forEach { it.recycle() }
+        ui { activity.model.darkenVideo(50) }
         showControls()
         compose.onNodeWithContentDescription("Full screen").performClick()
         until { compose.onAllNodesWithContentDescription("Exit full screen").fetchSemanticsNodes().isNotEmpty() }
         verifyScale(3f)
+        ui { assertEquals(.5f, surface().alpha, .01f) }
+        captureWatchScreenshot("darken-zoom-fullscreen")
         pinch(.1f, .35f)
         verifyScale(8f)
         compose.onNodeWithContentDescription("Exit full screen").performClick()
@@ -191,6 +237,7 @@ class PlaybackVisibilitySmokeTest {
         compose.onNodeWithContentDescription("Minimize player").performClick()
         compose.onNodeWithTag("mini-player").assertIsDisplayed()
         verifyScale(1f)
+        ui { assertEquals(.5f, surface().alpha, .01f) }
         compose.onNodeWithTag("mini-player-preview").performClick()
         verifyScale(8f)
         pinch(.35f, .03f)
@@ -207,10 +254,12 @@ class PlaybackVisibilitySmokeTest {
         verifyScale(1f)
         pinch(.1f, .3f)
         verifyScale(3f)
+        ui { activity.model.darkenVideo(60) }
         if (activity.supportsPip()) {
             ui { activity.enterPip() }
             until { activity.isInPictureInPictureMode }
             verifyScale(1f)
+            ui { assertEquals(.4f, surface().alpha, .01f) }
             foreground()
             verifyScale(3f)
         }
@@ -219,6 +268,7 @@ class PlaybackVisibilitySmokeTest {
         ui { activity.model.seekTo(119_700) }
         until { activity.model.playback.value.mediaId == "testvideo02" && activity.model.playback.value.playing }
         verifyScale(1f)
+        ui { assertEquals(1f, surface().alpha, .01f) }
     }
 
     @Test fun swipesMinimizeAndRestoreTheSameLiveSurfaceAndPreservePausedPlayback() {

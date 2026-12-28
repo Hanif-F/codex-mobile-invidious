@@ -510,6 +510,8 @@ Generated inventory of declared `@Test` methods. Names describe intended coverag
 - `audioOnlyModeAllowsTimeoutAndReturningToVideoRestoresWake`
 - `hiddenPlaybackAllowsTimeoutAndVisibilityRestoresWake`
 - `closedMissingAndStaleMediaCannotHoldTheScreenAwake`
+- `liveDelayUsesSafeStartAndRequiresASeekableWindow`
+- `scrubKeepsBroadcastTimeWhenWindowMovesAndClampsExpiredTargets`
 
 ### PlayerGesturesTest
 
@@ -970,7 +972,7 @@ Test support/helper file; no declared `@Test` methods.
 
 ### BufferRecoverySmokeTest
 
-[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/BufferRecoverySmokeTest.kt) — Real failed DASH preparations, automatic/manual recovery, preserved tracks and intent, cancellation, live edge and clip boundaries.
+[Source](../../android/app/src/androidTest/java/net/wingress/mobivious/BufferRecoverySmokeTest.kt) — Real failed DASH preparations, automatic/manual recovery, preserved tracks and intent, cancellation, live edge, short HLS DVR and clip boundaries.
 
 - `initialFailureAutomaticallyRecoversWithoutMetadataRefetch`
 - `initialPausedFailureRemainsPausedAfterAutomaticRecovery`
@@ -978,6 +980,8 @@ Test support/helper file; no declared `@Test` methods.
 - `threeFailuresExposeManualControlsAndManualRefreshStartsAFreshBudget`
 - `automaticRefreshPreservesExactTracksCaptionsSpeedPositionAndAudioOnly`
 - `closeAndVideoReplacementCancelPendingRecovery`
+- `shortHlsWindowScrubsAndGoesLiveWhilePaused`
+- `expiredPausedHlsPositionResumesAtLive`
 - `liveStartupRecoverySeeksToTheLiveEdge`
 - `clipRecoveryKeepsRelativePositionAndBoundaries`
 
@@ -1477,6 +1481,7 @@ Explicit Ignore: "Emulator 37.2.12 host gfxstream TextureResize SIGSEGV during a
 
 [Source](../../android/app/src/androidTest/java/net/wingress/mobivious/PlaybackVisibilitySmokeTest.kt) — Playback Visibility Smoke declared scenarios; exact cases are enumerated in the test catalog.
 
+- `darkeningFollowsPictureAcrossRefreshAndClearsOnNewOccurrence`
 - `pinchPanRestoreAndResetOnClose`
 - `swipesMinimizeAndRestoreTheSameLiveSurfaceAndPreservePausedPlayback`
 - `portraitBrowsingResizeKeepsTheLiveSurfaceSessionAndSelections`
@@ -1506,6 +1511,7 @@ Explicit Ignore: "Emulator 37.2.12 host gfxstream TextureResize SIGSEGV during a
 - `loadingAndRetryRemainInsideTheRailInShallowVideo`
 - `chapterTracksScrubbingAndSupportsClickAndKeyboardWithoutDisplacingSettings`
 - `playbackKeepsPlayPauseReplayDisabledAndLoadingStates`
+- `delayedLiveRetainsItsActionInCompactPortraitAndFullscreen`
 - `videosWithoutChaptersKeepTimeAndIconsAndLiveDurationLabel`
 
 ### PlayerFeedbackPresentationTest
@@ -1823,4 +1829,4 @@ Test support/helper file; no declared `@Test` methods.
 - `playbackUpdatesInBackgroundAndCompletionKeepsTheWatchedBadge`
 - `refreshFailureRetainsStateAndSignOutHidesAccountIndicators`
 
-Inventory total: **1099 declared test methods** (including ignored tests).
+Inventory total: **1105 declared test methods** (including ignored tests).

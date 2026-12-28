@@ -70,14 +70,34 @@ data class PlaybackState(val details: VideoDetails? = null, val loading: Boolean
     val canRefresh: Boolean = false, val videoSelection: VideoSelection = VideoSelection(),
     val audioSelection: AudioSelection = AudioSelection(),
     val geometry: VideoGeometry = VideoGeometry(), val projection: Projection = Projection.FLAT, val clip: Clip? = null, val downloadId: String? = null,
-    val recovering: Boolean = false) {
+    val recovering: Boolean = false, val liveDefaultMs: Long? = null, val darkenPercent: Int = 0) {
+    val pictureDim get() = if (videoEnabled) darkenPercent.coerceIn(0, 90) / 100f else 0f
+    val liveDelayMs get() = liveDefaultMs?.takeIf { live && seekable && it in 0..duration && duration > 0 }
+        ?.let { (it - position).coerceAtLeast(0) }
+    val behindLive get() = (liveDelayMs ?: 0) > 3000
     val displayGeometry get() = if (projection == Projection.FLAT) geometry else VideoGeometry(mediaId, 16, 9)
 }
 data class DeArrowContributionState(val open: Boolean = false, val videoId: String = "", val context: ApiContext? = null,
     val titles: List<DeArrowSubmission> = emptyList(), val busy: Boolean = false, val loaded: Boolean = false,
     val draft: String = "", val review: Boolean = false, val acknowledgements: Set<Int> = emptySet(), val status: String? = null)
 
-internal data class ScrubSeek(val context: ApiContext, val mediaId: String, val occurrence: String?, val resume: Boolean, val targetMs: Long)
+internal data class ScrubSeek(val context: ApiContext, val mediaId: String, val occurrence: String?, val resume: Boolean, val targetMs: Long,
+    val windowStartMs: Long? = null) {
+    fun target(currentStartMs: Long?, duration: Long): Long {
+        val shift = if (windowStartMs != null && currentStartMs != null) currentStartMs - windowStartMs else 0L
+        return PlaybackRules.seek(targetMs - shift, duration)
+    }
+}
+
+private fun Player.liveWindow(): androidx.media3.common.Timeline.Window? {
+    if (!isCurrentMediaItemLive || currentTimeline.isEmpty) return null
+    return currentTimeline.getWindow(currentMediaItemIndex, androidx.media3.common.Timeline.Window())
+}
+
+// Some manifests have no wall-clock timestamps. Their window still slides within the period.
+private fun Player.liveStartMs() = liveWindow()?.let {
+    it.windowStartTimeMs.takeUnless { start -> start == C.TIME_UNSET } ?: it.positionInFirstPeriodMs
+}
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -568,8 +588,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (removed.isNotEmpty() || previousSource.count != source.count)
                     playlistContentsChanged(source.id, removed)
             }
-            if (previous.token != state.token || previous.context != state.context || previous.currentKey != state.currentKey)
+            if (previous.token != state.token || previous.context != state.context || previous.currentKey != state.currentKey) {
                 videoZoom.value = VideoZoomSession()
+                darkenVideo(0)
+            }
             if (previous.currentKey != state.currentKey || previous.context != state.context) cancelAccumulatedSeek(false)
             if (viewing.value.occurrence != state.currentKey || viewing.value.context != state.context)
                 viewing.value = ViewingState(state.context, state.currentKey)
@@ -702,6 +724,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             mediaId = p.currentMediaItem?.mediaId.orEmpty(), position = p.currentPosition.coerceAtLeast(0),
             duration = p.duration.coerceAtLeast(0), bufferedPosition = p.bufferedPosition.coerceAtLeast(0),
             buffering = queue.value.recovering || p.playbackState == Player.STATE_BUFFERING, live = p.isCurrentMediaItemLive,
+            liveDefaultMs = p.liveWindow()?.defaultPositionMs?.takeIf {
+                p.isCommandAvailable(Player.COMMAND_SEEK_TO_DEFAULT_POSITION) && p.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)
+            },
             seekable = p.isCurrentMediaItemSeekable && p.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM),
             speed = p.playbackParameters.speed, tracks = p.currentTracks, selection = p.trackSelectionParameters,
             canPlay = p.isCommandAvailable(Player.COMMAND_PLAY_PAUSE),
@@ -1571,6 +1596,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun retryPlayback() { access.prompt(); cancelAccumulatedSeek(); queueCommand(PlaybackService.QUEUE_RETRY) }
     fun closePlayer() {
         videoZoom.value = VideoZoomSession()
+        darkenVideo(0)
         chatController.bind("", "", false); commentController.bind(null, false); cancelAccumulatedSeek(false); queueCommand(PlaybackService.QUEUE_CLOSE); contributionJob?.cancel(); dearrowContribution.value = DeArrowContributionState(); queueExpanded.value = false }
     fun undoBlock(value: BlockUndo) {
         if (value != blockUndo.value || value.context != api.context() || SystemClock.elapsedRealtime() > value.expires) return
@@ -1611,6 +1637,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+    fun darkenVideo(percent: Int) {
+        playback.value = playback.value.copy(darkenPercent = percent.coerceIn(0, 90))
+    }
+
+    fun goLive() {
+        val p = controller.value ?: return
+        val state = playback.value
+        if (!state.behindLive || state.loading || state.error != null || state.mediaId != p.currentMediaItem?.mediaId ||
+            !p.isCurrentMediaItemLive || !p.isCurrentMediaItemSeekable ||
+            !p.isCommandAvailable(Player.COMMAND_SEEK_TO_DEFAULT_POSITION) || !p.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) return
+        cancelAccumulatedSeek(false)
+        p.seekToDefaultPosition()
+        p.play()
+        updatePlayback()
+    }
+
     fun togglePlay() { cancelAccumulatedSeek(false); controller.value?.let {
         if (it.playbackState == Player.STATE_ENDED) { val start = queue.value.current?.linkPlayback?.startMs; if (start != null) it.seekTo(start) else it.seekToDefaultPosition(); it.play() }
         else if (it.playWhenReady) it.pause() else it.play()
@@ -1655,7 +1697,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val value = scrubSeek.value ?: return
         val target = PlaybackRules.seek(targetMs, state.duration)
-        scrubSeek.value = value.copy(targetMs = target)
+        scrubSeek.value = value.copy(targetMs = target, windowStartMs = p.liveStartMs())
         seekPreviews.begin(SeekPreviewKind.DRAG, target)
     }
     internal fun finishScrub() {
@@ -1663,7 +1705,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         scrubSeek.value = null; seekPreviews.finish()
         val p = controller.value ?: return
         if (value.context != api.context() || value.mediaId != p.currentMediaItem?.mediaId || value.occurrence != queue.value.currentKey || p.playerError != null) return
-        if (p.isCurrentMediaItemSeekable && p.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) p.seekTo(PlaybackRules.seek(value.targetMs, p.duration))
+        if (p.isCurrentMediaItemSeekable && p.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) p.seekTo(value.target(p.liveStartMs(), p.duration))
         p.playWhenReady = value.resume
         updatePlayback()
     }

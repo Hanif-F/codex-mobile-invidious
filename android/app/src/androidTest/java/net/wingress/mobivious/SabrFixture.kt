@@ -27,6 +27,7 @@ internal class SabrFixture(
     val sessions = AtomicInteger()
     val requests = AtomicInteger()
     val manifests = AtomicInteger()
+    @Volatile var requireProxyLogin = false
     val visits = AtomicInteger()
     val savedSeconds = AtomicInteger()
     enum class Availability { UPCOMING, UNAVAILABLE, UNSUPPORTED, LOGIN, PROTECTED }
@@ -118,10 +119,17 @@ internal class SabrFixture(
         manifests.incrementAndGet()
         val elapsed = System.currentTimeMillis() - liveStart.toEpochMilli()
         val available = liveTracks.map { track ->
-            IndexedTrack(track.format, SegmentIndex(track.index.init, track.index.segments.takeWhile { it.endMs <= elapsed }))
+            IndexedTrack(track.format, SegmentIndex(track.index.init, track.index.segments.filter {
+                it.endMs <= elapsed && it.endMs > elapsed - 30000
+            }))
         }
-        val period = available.timeline().decodeToString().substringAfter("<Period").substringBefore("</MPD>")
+        var period = available.timeline().decodeToString().substringAfter("<Period").substringBefore("</MPD>")
             .replaceFirst(">", "><BaseURL>/videoplayback/</BaseURL>")
+        // The VOD timeline writer starts every track at one. Retain the original fragment IDs as the window slides.
+        for (track in available) {
+            val template = """initialization="${track.id}/0" media="${track.id}/${'$'}Number${'$'}" startNumber="""
+            period = period.replace("$template\"1\"", "$template\"${track.index.segments.first().sequence}\"")
+        }
         return response.setHeader("Content-Type", "application/dash+xml").setBody(
             """<MPD type="dynamic" availabilityStartTime="$liveStart" minimumUpdatePeriod="PT2S"
                 timeShiftBufferDepth="PT30S" suggestedPresentationDelay="PT10S" minBufferTime="PT1S"><Period$period</MPD>""")
@@ -130,6 +138,8 @@ internal class SabrFixture(
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.requestUrl!!.encodedPath
         val response = MockResponse()
+        if (requireProxyLogin && path.startsWith("/proxy/") && request.getHeader("Authorization") != "Bearer fixture")
+            return response.setResponseCode(401).setBody("""{"error":"login_required"}""")
         return when {
             path.startsWith("/api/v1/videos/") -> {
                 val metadata = JSONObject().put("videoId", path.substringAfterLast('/')).put("title", "test").put("lengthSeconds", if (missingDuration) 0 else seconds)

@@ -156,6 +156,8 @@ class AnnotationsViewingSmokeTest {
         ui { vm.captions("en"); vm.seekTo(1500) }
         until { var captions = ""; ui { captions = vm.controller.value!!.currentCues.cues.joinToString { it.text.toString() } }; captions.contains("360 CAPTION") }
         captureWatchScreenshot("360-captions")
+        ui { vm.darkenVideo(90) }
+        color("darkened-captions") { r,g,b -> r < .12f && g in 0.025f..0.12f && b < .12f }
     }
     @Test fun eacDecodedDirectionsMatchIndependentFfmpegConversion() {
         open("cubemap0001"); assertEquals(Projection.EAC, vm.playback.value.projection); front()

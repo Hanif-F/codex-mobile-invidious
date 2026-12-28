@@ -93,7 +93,7 @@ authoritative after a dependency update.
 | JUnit / JVM JSON | 4.13.2 / 20251224. |
 | Android test JUnit / runner / Espresso | 1.3.0 / 1.7.0 / 3.7.0. |
 
-Release uses `net.wingress.mobivious`, version code 42 and version name 0.15.0.
+Release uses `net.wingress.mobivious`, version code 43 and version name 0.15.1.
 Debug adds `.debug` and `-debug`, allowing separate installation as Mobivious
 Preview. BuildConfig and Compose are enabled. Release builds use R8 code
 optimization/obfuscation and resource shrinking; debug builds remain unoptimized.

@@ -1,5 +1,72 @@
 # Focused implementation verification
 
+## Live DVR and picture darkening — 29 December 2026
+
+Android base `4ae893d`, Pixel 8 Pro emulator running Android 16. The 35 distinct
+focused device checks below passed across development and regression runs.
+No selected device test was skipped. The first HLS test tried to scrub the
+mini-player, and the original DASH fixture retained old segments. The tests
+now expand the player and slide the manifest. The expired-position assertion
+now allows the service seek to arrive after the controller reports Play, with
+a 2.5-second deadline to rule out catching up through normal playback.
+Screenshots were reviewed for LIVE, Go Live, the 50% slider, 90% darkening,
+fullscreen zoom and darkened 360° video with readable captions.
+
+The focused JVM run passed 32 tests. The full suite passed 536 with one
+assumption skip (`SabrMediaTest.webmMedia`, no external SABR instance).
+The three video metadata fixture checks and documentation checks passed.
+Debug lint completed with zero errors and 30 warnings.
+
+Checks from the repository root, with device selectors consolidated across runs:
+
+```bash
+export JAVA_HOME=/opt/android-studio/jbr
+(cd android && ./gradlew --offline --console=plain :app:testDebugUnitTest \
+  --tests net.wingress.mobivious.PlaybackVisibilityTest \
+  --tests net.wingress.mobivious.PlaybackQueueTest \
+  --tests net.wingress.mobivious.BufferRecoveryTest \
+  --tests net.wingress.mobivious.SessionTimelineTest)
+(cd android && ./gradlew --offline --console=plain :app:testDebugUnitTest :app:lintDebug)
+python3 -m unittest discover -s scripts/tests -p test_video_metadata_fixture.py
+python3 scripts/check-documentation.py
+git diff --check
+
+cases=(
+  AnnotationsViewingSmokeTest#equirectangularDecodedDirectionsDragRecenterAndCaptions
+  AnnotationsViewingSmokeTest#miniPipBackgroundAndOfflineKeepProjectionAndSuspendAnnotations
+  AnnotationsViewingSmokeTest#moreStartsCollapsedRestoresWithinTheSheetAndResetsOnReopenAndNewOccurrence
+  AppSmokeTest#hlsExplicitResumeCaptionsAndAudioOnly
+  BufferRecoverySmokeTest#automaticRefreshPreservesExactTracksCaptionsSpeedPositionAndAudioOnly
+  BufferRecoverySmokeTest#expiredPausedHlsPositionResumesAtLive
+  BufferRecoverySmokeTest#liveStartupRecoverySeeksToTheLiveEdge
+  BufferRecoverySmokeTest#shortHlsWindowScrubsAndGoesLiveWhilePaused
+  ClipsSmokeTest#clipBoundsSurviveBufferRefreshFullscreenMiniPlayerAndBackground
+  PlaybackStatisticsSmokeTest#liveWindowReportsAvailableEdgeDistance
+  PlaybackVisibilitySmokeTest#darkeningFollowsPictureAcrossRefreshAndClearsOnNewOccurrence
+  PlaybackVisibilitySmokeTest#pinchPanRestoreAndResetOnClose
+  PlayerControlsPresentationTest
+  QueueLibrarySmokeTest#backgroundQueueAndActivityRecreationUseServiceState
+  QueueLibrarySmokeTest#duplicateOccurrencesAutomaticAdvanceAndRepeatAll
+  SabrPlaybackSmokeTest#captionCuesSurviveRenewalAndSeek
+  SabrPlaybackSmokeTest#expiredSessionRenewsOnceAndRetainsPause
+  SabrPlaybackSmokeTest#loopbackLiveDashRefreshAndDefaultSeek
+  SabrPlaybackSmokeTest#selectedCaptionAndDubSurviveExpiryDuringSeek
+  SabrPlaybackSmokeTest#sponsorSkipHistoryResumeAndPipShareServicePlayback
+  SabrPlaybackSmokeTest#transientSegmentFailureUsesServiceBudgetWithoutRediscovery
+  SabrPlaybackSmokeTest#verificationWhilePausedRestoresTheSameOccurrence
+  StreamControlsSmokeTest#codecAutoAndManualChoicesSurviveRefreshRetryAndReconnection
+  StreamControlsSmokeTest#originalAudioIgnoresAnUpstreamDefaultDubAndManualDubSurvivesRefresh
+)
+selectors=$(printf 'net.wingress.mobivious.%s,' "${cases[@]}")
+ANDROID_SERIAL=emulator-5554 scripts/test-android.sh --device-only --offline \
+  -Pandroid.testInstrumentationRunnerArguments.class="${selectors%,}"
+```
+
+The live checks used local HLS and proxied DASH fixtures. Public broadcasts,
+physical devices and the full connected suite remain unverified. The existing
+ignored download conversion case and the two previously recorded failures in
+guest SponsorBlock navigation and Prefer SABR preview were outside this run.
+
 ## Playback mode selection display — 27 December 2026
 
 Android base `1688074`, Android 16 / API 36 `emulator-5554` (Pixel 8 Pro).

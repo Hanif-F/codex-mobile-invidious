@@ -198,8 +198,10 @@ progressive-sidecar duration inference, including seeks into that cue
 while paused. Existing standard and live caption loading use their
 original parsers.
 
-The loopback live DASH manifest exercises live-window refresh and default
-seek without a network broadcast. Device checks also cover unsupported and
+The loopback DASH manifest drops expired fragments from its 30-second window
+while preserving segment numbers. The test pauses behind live, waits for the
+window to move, resumes and taps Go Live. The signed-in SponsorBlock journey
+requires the fixture bearer token on proxy requests. Device checks also cover unsupported and
 unavailable discovery, explicit Retry, clip notification bounds, SponsorBlock,
 history, resume, PiP, and selected language and caption retention across
 expiry during a seek.

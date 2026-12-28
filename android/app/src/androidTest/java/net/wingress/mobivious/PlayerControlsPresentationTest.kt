@@ -54,6 +54,7 @@ class PlayerControlsPresentationTest {
     private val portrait = mutableStateOf(true)
     private val controlsVisible = mutableStateOf(true)
     private val backdrop = mutableStateOf(Color(0xFF535862))
+    private var liveClicks = 0
     private var chapterClicks = 0
     private var settingsClicks = 0
     private var playClicks = 0
@@ -74,7 +75,7 @@ class PlayerControlsPresentationTest {
                         onPlay = {
                             playClicks++
                             playback.value = playback.value.copy(playWhenReady = !playback.value.playWhenReady)
-                        }, onSettings = { settingsClicks++ },
+                        }, onSettings = { settingsClicks++ }, onGoLive = { liveClicks++ },
                         onFullscreen = { fullscreen.value = !fullscreen.value }, onChapters = { chapterClicks++ },
                         onCollapse = {}, onChat = {}, onRetry = { retries++ }, showControls = controlsVisible.value, timeline = { modifier, trackOffset ->
                             Box(modifier.testTag("test-timeline")) {
@@ -343,6 +344,18 @@ class PlayerControlsPresentationTest {
         compose.onNodeWithTag("player-play-pause").assertDoesNotExist()
     }
 
+    @Test fun delayedLiveRetainsItsActionInCompactPortraitAndFullscreen() {
+        width.intValue = 300
+        height.intValue = 158
+        fontScale.floatValue = 1.5f
+        playback.value = playback.value.copy(live = true, duration = 8000000, liveDefaultMs = 7990000)
+        compose.setContent { Content() }
+        compose.onNodeWithTag("player-time").assertTextEquals("Go Live").performClick()
+        compose.runOnIdle { fullscreen.value = true; height.intValue = 300 }
+        compose.onNodeWithTag("player-time").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(2, liveClicks) }
+    }
+
     @Test fun videosWithoutChaptersKeepTimeAndIconsAndLiveDurationLabel() {
         compose.setContent { Content() }
         compose.runOnIdle { playback.value = playback.value.copy(details = playback.value.details!!.copy(description = "No chapters")) }
@@ -350,7 +363,9 @@ class PlayerControlsPresentationTest {
         compose.onNodeWithTag("player-time").assertTextEquals("0:05 / 2:00")
         compose.onNodeWithContentDescription("Player settings").assertIsDisplayed()
         compose.runOnIdle { playback.value = playback.value.copy(live = true) }
-        compose.onNodeWithTag("player-time").assertTextEquals("0:05 / LIVE")
+        compose.onNodeWithTag("player-time").assertTextEquals("● LIVE").assertHasNoClickAction()
+        compose.runOnIdle { playback.value = playback.value.copy(seekable = true, liveDefaultMs = 10000, position = 5000) }
+        compose.onNodeWithTag("player-time").assertTextEquals("−0:05  Go Live").assertHasClickAction()
         compose.runOnIdle { playback.value = playback.value.copy(live = false, duration = 0) }
         compose.onNodeWithTag("player-time").assertTextEquals("0:05 / —")
     }

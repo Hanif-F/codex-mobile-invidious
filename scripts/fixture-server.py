@@ -661,6 +661,18 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
             if not file.is_relative_to(root) or not file.is_file():
                 return self.respond({}, 404)
             data = file.read_bytes()
+            if state['recoveryLive'] and file.name in ('media_0.m3u8', 'media_1.m3u8'):
+                # Slide three generated four-second fragments, sharing the clock between audio and video.
+                segments = data.decode().split('#EXTINF:')[1:]
+                elapsed = time.monotonic() - state['recoveryHlsStart']
+                first = min(len(segments) - 3, int(elapsed // 4))
+                init = next(line for line in data.decode().splitlines() if line.startswith('#EXT-X-MAP:'))
+                playlist = ['#EXTM3U', '#EXT-X-VERSION:6', '#EXT-X-TARGETDURATION:4',
+                            f'#EXT-X-MEDIA-SEQUENCE:{first + 1}', '#EXT-X-START:TIME-OFFSET=-4,PRECISE=YES', init]
+                for segment in segments[first:first + 3]:
+                    playlist.extend(line for line in ('#EXTINF:' + segment).splitlines()
+                                    if not line.startswith(('#EXT-X-PROGRAM-DATE-TIME', '#EXT-X-ENDLIST')))
+                data = ('\n'.join(playlist) + '\n').encode()
             if p.endswith('.mpd') and state['recoveryLive']:
                 root_xml = ET.fromstring(data)
                 root_xml.set('type', 'dynamic')
@@ -1283,6 +1295,7 @@ const detail=await r.json();if(r.ok)window.dispatchEvent(new CustomEvent('invidi
                     if key in data: state[key] = data[key]
                 if data.get('recoveryLive'):
                     state['liveNow'] = True
+                    state['recoveryHlsStart'] = time.monotonic()
                     state['recoveryLiveStart'] = (datetime.now(timezone.utc) - timedelta(seconds=120)).isoformat()
                 if data.get('clearRequests'): state['recoveryManifestRequests'] = []
             return self.respond({})

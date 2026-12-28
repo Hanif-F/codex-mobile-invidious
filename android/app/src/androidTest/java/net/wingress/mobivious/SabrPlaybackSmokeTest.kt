@@ -238,12 +238,12 @@ class SabrPlaybackSmokeTest {
         val server = SabrFixture(liveDash = true)
         fixture = server
         launch(server.origin)
-        verifyLive("testvideo01")
+        verifyLive("testvideo01", exerciseDvr = true)
         assertTrue(server.manifests.get() >= 2)
         assertEquals(0, server.requests.get())
     }
 
-    private fun verifyLive(id: String) {
+    private fun verifyLive(id: String, exerciseDvr: Boolean = false) {
         ui { vm.play(id) }
         until { ready() && frames.size >= 10 }
         val initial = frames.last().first
@@ -255,7 +255,23 @@ class SabrPlaybackSmokeTest {
         }
         // The live position is relative to a moving window and can remain nearly constant.
         until { ready() && frames.any { it.first > initial + 6000 } }
-        ui { player!!.seekToDefaultPosition() }
+        if (!exerciseDvr) {
+            ui { player!!.seekToDefaultPosition() }
+            frames.clear()
+            until { ready() && frames.size >= 10 }
+            return
+        }
+        ui { vm.togglePlay(); vm.seekTo(14000) }
+        compose.onNodeWithTag("mini-player-preview").performClick()
+        until { ready() && vm.playback.value.behindLive && !vm.playback.value.playWhenReady }
+        val paused = requireNotNull(vm.playback.value.liveDelayMs)
+        until { (vm.playback.value.liveDelayMs ?: 0) > paused + 1000 }
+        captureWatchScreenshot("dvr-delay")
+        ui { vm.togglePlay() }
+        until { vm.playback.value.playing }
+        assertTrue(vm.playback.value.behindLive)
+        compose.onNodeWithTag("player-time").assertHasClickAction().performClick()
+        until { ready() && vm.playback.value.playing && !vm.playback.value.behindLive }
         frames.clear()
         until { ready() && frames.size >= 10 }
     }
@@ -491,7 +507,7 @@ class SabrPlaybackSmokeTest {
     }
 
     @Test fun sponsorSkipHistoryResumeAndPipShareServicePlayback() {
-        val server = SabrFixture(extended = true)
+        val server = SabrFixture(extended = true).apply { requireProxyLogin = true }
         fixture = server
         launch(server.origin)
         ui {

@@ -285,6 +285,7 @@ internal fun VideoPlayer(
             }) else null
             PlayerControlsLayout(playback, timelinePosition, fullscreen, controller != null,
                 onPlay = { vm.togglePlay(); interact() },
+                onGoLive = { vm.goLive(); interact() },
                 onSettings = { vm.cancelAccumulatedSeek(); interact(); onSettings() },
                 onFullscreen = { interact(); onFullscreen() },
                 onChapters = { vm.cancelAccumulatedSeek(); interact(); onChapters() },
@@ -457,6 +458,19 @@ internal fun PlayerSettings(vm: AppViewModel, playback: PlaybackState, dismiss: 
                     SettingRow("Playback speed", speedLabel(playback.speed), !playback.loading && playback.canSetSpeed, icon = Icons.Default.Speed) { page = "Playback speed" }
                     if (playback.details?.projectionType in listOf("EQUIRECTANGULAR", "MESH")) {
                         SettingRow("Viewing mode", viewing.mode.label, !audioOnly, icon = Icons.Default.ViewInAr) { page = "Viewing mode" }
+                    }
+                    if (!audioOnly) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Darken video", Modifier.weight(1f))
+                            Text("${playback.darkenPercent}%")
+                            TextButton(onClick = { vm.darkenVideo(0) }, enabled = playback.darkenPercent > 0) { Text("Reset") }
+                        }
+                        Slider(value = playback.darkenPercent.toFloat(), valueRange = 0f..90f,
+                            onValueChange = { vm.darkenVideo(kotlin.math.round(it).toInt()) },
+                            modifier = Modifier.padding(horizontal = 16.dp).semantics {
+                                contentDescription = "Darken video"
+                                stateDescription = "${playback.darkenPercent}%"
+                            })
                     }
                     PlayerSettingsMore(moreExpanded, { moreExpanded = it }) {
                         SettingRow("Annotations", if (annotations.enabled) "On" else "Off", icon = Icons.AutoMirrored.Filled.Comment) { page = "Annotations" }

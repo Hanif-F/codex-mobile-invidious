@@ -29,6 +29,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
@@ -45,7 +48,7 @@ internal fun PlayerControlsLayout(playback: PlaybackState, positionMs: Long, ful
     onFullscreen: () -> Unit, onChapters: () -> Unit, modifier: Modifier = Modifier,
     onCollapse: (() -> Unit)? = null, onChat: (() -> Unit)? = null, chatOpen: Boolean = false, onRetry: (() -> Unit)? = null,
     showControls: Boolean = true, notice: (@Composable () -> Unit)? = null,
-    onOverflowChanged: (Boolean) -> Unit = {},
+    onOverflowChanged: (Boolean) -> Unit = {}, onGoLive: () -> Unit = {},
     timeline: @Composable (modifier: Modifier, trackOffset: Dp) -> Unit) {
     val density = LocalDensity.current
     var headerHeight by remember { mutableStateOf(48.dp) }
@@ -55,7 +58,7 @@ internal fun PlayerControlsLayout(playback: PlaybackState, positionMs: Long, ful
     BoxWithConstraints(modifier.fillMaxSize()) {
         if (portrait && !playback.loading && playback.error == null) {
             PortraitPlayerControls(playback, positionMs, settingsEnabled, onPlay, onSettings, onFullscreen,
-                onChapters, onCollapse, onChat, chatOpen, showControls, notice, onOverflowChanged, timeline)
+                onChapters, onCollapse, onChat, chatOpen, showControls, notice, onOverflowChanged, onGoLive, timeline)
             return@BoxWithConstraints
         }
         // Two 48dp rows keep chapter/fullscreen targets separate from full-width seeking.
@@ -85,7 +88,7 @@ internal fun PlayerControlsLayout(playback: PlaybackState, positionMs: Long, ful
                 .padding(horizontal = 8.dp)) {
             PlayerControlFooter(playback, positionMs, fullscreen, onFullscreen, onChapters, onRetry,
                 header = if (sharedHeader) FooterHeader(settingsEnabled, onSettings, onPlay, onCollapse, onChat, chatOpen) else null,
-                timeline = timeline)
+                onGoLive = onGoLive, timeline = timeline)
         }
         AnimatedVisibility(showControls && centered && !playback.loading && playback.error == null,
             enter = fadeIn(tween(160)), exit = fadeOut(tween(160)),
@@ -109,7 +112,7 @@ internal fun PlayerControlsLayout(playback: PlaybackState, positionMs: Long, ful
 private fun PortraitPlayerControls(playback: PlaybackState, positionMs: Long, settingsEnabled: Boolean,
     onPlay: () -> Unit, onSettings: () -> Unit, onFullscreen: () -> Unit, onChapters: () -> Unit,
     onCollapse: (() -> Unit)?, onChat: (() -> Unit)?, chatOpen: Boolean, showControls: Boolean,
-    notice: (@Composable () -> Unit)?, onOverflowChanged: (Boolean) -> Unit,
+    notice: (@Composable () -> Unit)?, onOverflowChanged: (Boolean) -> Unit, onGoLive: () -> Unit,
     timeline: @Composable (Modifier, Dp) -> Unit) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -146,7 +149,7 @@ private fun PortraitPlayerControls(playback: PlaybackState, positionMs: Long, se
         val contentOffset = minOf(12.dp, (48.dp - labelHeight) / 2).coerceAtLeast(0.dp)
         val timeSpace = (maxWidth / 2 - size / 2 - 12.dp).coerceAtLeast(0.dp)
         val compactTime = completeTimeWidth > timeSpace
-        val timeWidth = textWidth(if (compactTime) playerTime(positionMs) else playbackTimeLabel(playback, positionMs))
+        val timeWidth = textWidth(if (compactTime) compactTimeLabel(playback, positionMs) else playbackTimeLabel(playback, positionMs))
         val headerTargets = 1 + (if (onCollapse != null) 1 else 0) + (if (hasChat) 1 else 0)
         val chapterSpace = if (playback.chapters.isEmpty()) 0.dp else 80.dp
         // Notices occupy a corner, rather than reserving a full-width band below transport.
@@ -180,10 +183,10 @@ private fun PortraitPlayerControls(playback: PlaybackState, positionMs: Long, se
         AnimatedVisibility(showControls && !overflow, enter = fadeIn(tween(160)), exit = fadeOut(tween(160)),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 8.dp)) {
             if (regular) Box(Modifier.onSizeChanged { regularFooterHeight = with(density) { it.height.toDp() } }) {
-                PlayerControlFooter(playback, positionMs, false, onFullscreen, onChapters, timeline = timeline)
+                PlayerControlFooter(playback, positionMs, false, onFullscreen, onChapters, onGoLive = onGoLive, timeline = timeline)
             } else Column(Modifier.fillMaxWidth().testTag("player-footer")) {
                 Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PlayerTime(playback, positionMs, Modifier.width(timeWidth).offset(y = contentOffset), compactTime)
+                    PlayerTime(playback, positionMs, Modifier.width(timeWidth).offset(y = contentOffset), compactTime, onGoLive)
                     Spacer(Modifier.weight(1f))
                     PlayerIconButton(Icons.Default.Fullscreen, "Full screen", contentOffset = contentOffset, onClick = onFullscreen)
                 }
@@ -210,7 +213,7 @@ private fun PortraitPlayerControls(playback: PlaybackState, positionMs: Long, se
                 Column(Modifier.fillMaxWidth().heightIn(max = LocalConfiguration.current.screenHeightDp.dp * .85f)
                     .verticalScroll(rememberScrollState()).padding(16.dp).testTag("player-controls-popup")) {
                     Text("More player controls", style = MaterialTheme.typography.titleMedium)
-                    PlayerTime(playback, positionMs, Modifier.padding(vertical = 12.dp))
+                    PlayerTime(playback, positionMs, Modifier.padding(vertical = 12.dp)) { popup = false; onGoLive() }
                     timeline(Modifier.fillMaxWidth().height(48.dp), 0.dp)
                     if (playback.chapters.isNotEmpty()) PlayerPopupAction("Chapters",
                         description = "Current chapter: ${ChapterRules.current(playback.chapters, positionMs)?.title ?: "Chapters"}") {
@@ -243,7 +246,7 @@ internal data class FooterHeader(val settingsEnabled: Boolean, val onSettings: (
 @Composable
 internal fun PlayerControlFooter(playback: PlaybackState, positionMs: Long, fullscreen: Boolean,
     onFullscreen: () -> Unit, onChapters: () -> Unit, onRetry: (() -> Unit)? = null,
-    header: FooterHeader? = null,
+    header: FooterHeader? = null, onGoLive: () -> Unit = {},
     timeline: @Composable (Modifier, Dp) -> Unit) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -261,7 +264,7 @@ internal fun PlayerControlFooter(playback: PlaybackState, positionMs: Long, full
         val collapse = header?.onCollapse?.takeIf { maxWidth >= headerWidth + 52.dp + 56.dp + (if (hasChapters) 76.dp else 28.dp) }
         val reserved = 56.dp + headerWidth + (if (collapse != null) 52.dp else 0.dp) + if (hasChapters) 52.dp else 0.dp
         val compactTime = textWidth(completeTime) > maxWidth - reserved
-        val timeWidth = textWidth(if (compactTime) playerTime(positionMs) else completeTime)
+        val timeWidth = textWidth(if (compactTime) compactTimeLabel(playback, positionMs) else completeTime)
             .coerceAtMost((maxWidth - reserved).coerceAtLeast(24.dp))
         val chapterSpace = maxWidth - timeWidth - reserved + if (hasChapters) 48.dp else 0.dp
         val compactChapter = compactTime || chapterSpace < 80.dp
@@ -289,7 +292,7 @@ internal fun PlayerControlFooter(playback: PlaybackState, positionMs: Long, full
                         Text("Loading video", color = Color.White, style = timeStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     else -> {
-                        PlayerTime(playback, positionMs, Modifier.width(timeWidth).offset(y = contentOffset), compactTime)
+                        PlayerTime(playback, positionMs, Modifier.width(timeWidth).offset(y = contentOffset), compactTime, onGoLive)
                         if (hasChapters) PlayerChapterTitle(playback.chapters, positionMs,
                             Modifier.width(chapterWidth), compact = compactChapter, contentOffset = contentOffset, open = onChapters)
                         Spacer(Modifier.weight(1f))
@@ -306,14 +309,38 @@ internal fun PlayerControlFooter(playback: PlaybackState, positionMs: Long, full
     }
 }
 
-private fun playbackTimeLabel(playback: PlaybackState, positionMs: Long) =
-    "${playerTime(positionMs)} / ${if (playback.live) "LIVE" else if (playback.duration > 0) playerTime(playback.duration) else "—"}"
+private fun compactTimeLabel(playback: PlaybackState, positionMs: Long) = when {
+    playback.behindLive -> "Go Live"
+    playback.live -> "● LIVE"
+    else -> playerTime(positionMs)
+}
+
+private fun playbackTimeLabel(playback: PlaybackState, positionMs: Long) = when {
+    playback.behindLive -> "−${playerTime(requireNotNull(playback.liveDelayMs))}  Go Live"
+    playback.live -> "● LIVE"
+    else -> "${playerTime(positionMs)} / ${if (playback.duration > 0) playerTime(playback.duration) else "—"}"
+}
 
 @Composable
-internal fun PlayerTime(playback: PlaybackState, positionMs: Long, modifier: Modifier = Modifier, compact: Boolean = false) {
-    Text(if (compact) playerTime(positionMs) else playbackTimeLabel(playback, positionMs),
-        modifier.testTag("player-time").semantics { contentDescription = playbackTimeLabel(playback, positionMs) },
-        color = Color.White, style = MaterialTheme.typography.labelSmall.copy(shadow = PlayerTextShadow),
+internal fun PlayerTime(playback: PlaybackState, positionMs: Long, modifier: Modifier = Modifier,
+    compact: Boolean = false, onGoLive: () -> Unit = {}) {
+    val label = playbackTimeLabel(playback, positionMs)
+    val action = if (playback.behindLive) Modifier.clickable(role = Role.Button, onClick = onGoLive) else Modifier
+    // Keep the word readable even over a red picture.
+    val text = if (playback.live && !playback.behindLive) buildAnnotatedString {
+        withStyle(SpanStyle(color = Color(0xFFFF5252))) { append("●") }
+        append(" LIVE")
+    } else AnnotatedString(if (compact) compactTimeLabel(playback, positionMs) else label)
+    Text(text,
+        modifier.testTag("player-time").then(action).semantics {
+            contentDescription = when {
+                playback.behindLive -> "Go Live, ${playerTime(requireNotNull(playback.liveDelayMs))} behind"
+                playback.live -> "Live"
+                else -> label
+            }
+        },
+        color = Color.White,
+        style = MaterialTheme.typography.labelSmall.copy(shadow = PlayerTextShadow),
         maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 

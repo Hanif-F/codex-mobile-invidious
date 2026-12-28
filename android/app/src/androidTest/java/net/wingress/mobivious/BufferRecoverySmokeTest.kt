@@ -136,6 +136,12 @@ class BufferRecoverySmokeTest {
             assertTrue(p.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT))
         }
         assertEquals(1, fixture().getJSONArray("videoDetailRequests").length())
+        ui { vm.audioOnly(false); vm.autoQuality() }
+        until { ready() && vm.playback.value.videoSelection.mode == net.wingress.mobivious.player.VideoSelectionMode.AUTO }
+        ui { vm.refreshBuffer() }
+        until { ready() && fixture().getJSONArray("recoveryManifestRequests").length() >= 3 }
+        assertEquals(net.wingress.mobivious.player.VideoSelectionMode.AUTO, vm.playback.value.videoSelection.mode)
+        assertEquals(audio, vm.playback.value.audioSelection)
     }
 
     @Test fun closeAndVideoReplacementCancelPendingRecovery() {
@@ -149,6 +155,41 @@ class BufferRecoverySmokeTest {
         command("recovery", """{"recoveryAlwaysFail":false}""")
         ui { vm.play("testvideo02") }; until { ready() && vm.playback.value.mediaId == "testvideo02" }
         assertNull(vm.playback.value.error); assertFalse(vm.queue.value.recovering)
+    }
+
+    @Test fun shortHlsWindowScrubsAndGoesLiveWhilePaused() {
+        command("stream", """{"type":"hls"}""")
+        command("recovery", """{"recoveryLive":true}""")
+        ui { vm.play("testvideo01") }
+        until { ready() && vm.playback.value.liveDelayMs != null }
+        assertTrue(vm.playback.value.duration in 11000..13000)
+        ui { vm.controller.value!!.pause() }
+        compose.onNodeWithTag("mini-player-preview").performClick()
+        until { compose.onAllNodesWithTag("player-timeline").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("player-timeline").performSemanticsAction(
+            androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(1500f) }
+        until { ready() && vm.playback.value.behindLive && !vm.playback.value.playWhenReady }
+        compose.onNodeWithTag("player-time").assertHasClickAction().performClick()
+        until { ready() && vm.playback.value.playing && (vm.playback.value.liveDelayMs ?: -1) in 0L..3000L }
+        compose.onNodeWithTag("player-time").assertTextEquals("● LIVE").assertHasNoClickAction()
+        captureWatchScreenshot("dvr-live")
+    }
+
+    @Test fun expiredPausedHlsPositionResumesAtLive() {
+        command("stream", """{"type":"hls"}""")
+        command("recovery", """{"recoveryLive":true}""")
+        ui { vm.play("testvideo01") }
+        until { ready() && vm.playback.value.liveDelayMs != null }
+        ui { vm.controller.value!!.pause(); vm.seekTo(2000) }
+        until { vm.playback.value.behindLive && vm.playback.value.position in 1000..2500 }
+        // Wait for a playlist refresh to move the first playable segment past the paused frame.
+        until { vm.playback.value.position == 0L && !vm.playback.value.playWhenReady }
+        ui { vm.togglePlay() }
+        // The controller optimistically reports play before the service's seek arrives.
+        // A normal resume from zero cannot advance eight seconds in this interval.
+        compose.waitUntil(2500) {
+            ready() && vm.playback.value.playing && (vm.playback.value.liveDelayMs ?: -1) in 0L..3000L
+        }
     }
 
     @Test fun liveStartupRecoverySeeksToTheLiveEdge() {

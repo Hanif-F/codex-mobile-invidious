@@ -189,7 +189,8 @@ than individual video menus. Sort/filter selectors retain their selection checks
 
 Player settings place Quality, Audio, Captions and Playback speed first. Viewing
 mode appears only for metadata-marked equirectangular or EAC videos, including
-when Flat is selected or automatic VR is off. More expands inline to show
+when Flat is selected or automatic VR is off. The temporary [Darken video](PLAYBACK.md#darken-video)
+slider and Reset appear above More while video is enabled. More expands inline to show
 Annotations, Audio only, Picture in picture, Refresh buffer and Playback statistics. It starts
 collapsed on each opening, preserves expansion through nested pages and activity
 recreation while open, and resets for a new occurrence. Icons, page chevrons,
@@ -264,8 +265,9 @@ geometry retain explicit submission and appropriate dismissal confirmations.
 
 ## Watch presentation
 
-Watch metadata and tools use opaque neutral surfaces. Native white player controls
+Watch metadata and tools use opaque neutral surfaces. Player controls
 have transparent backgrounds above one full-picture black dim layer at 25% opacity.
+The [live indicator and Go Live action](PLAYBACK.md#live-controls-and-dvr) share the time label.
 The layer fades with control visibility over 160ms in embedded and fullscreen
 playback. SponsorBlock prompts and seek feedback have no individual backings.
 Settings sheets, chat panels, captions, mini-player and PiP retain their styling. Save,

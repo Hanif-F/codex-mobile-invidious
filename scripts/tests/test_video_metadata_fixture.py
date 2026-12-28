@@ -12,6 +12,24 @@ from fixture_support import fixture_server
 
 
 class VideoMetadataFixtureTest(unittest.TestCase):
+    def test_live_hls_window_uses_three_fragments_and_reset_restores_vod(self):
+        with tempfile.TemporaryDirectory() as media, fixture_server(media) as base:
+            playlist = '#EXTM3U\n#EXT-X-MAP:URI="init.m4s"\n' + ''.join(
+                f'#EXTINF:4,\n{i}.m4s\n' for i in range(6)) + '#EXT-X-ENDLIST\n'
+            Path(media, 'media_0.m3u8').write_text(playlist)
+            url = base + '/media/media_0.m3u8'
+            with urlopen(Request(base + '/test/recovery', data=b'{"recoveryLive":true}')):
+                pass
+            with urlopen(url) as response:
+                live = response.read().decode()
+            self.assertEqual(3, live.count('#EXTINF:'))
+            self.assertIn('#EXT-X-MEDIA-SEQUENCE:1', live)
+            self.assertNotIn('#EXT-X-ENDLIST', live)
+            with urlopen(Request(base + '/test/reset', data=b'{}')):
+                pass
+            with urlopen(url) as response:
+                self.assertEqual(playlist, response.read().decode())
+
     def test_empty_response_recovers_and_reset_clears_pending_failures(self):
         with tempfile.TemporaryDirectory() as media, fixture_server(media) as base:
             def post(path, data=None):

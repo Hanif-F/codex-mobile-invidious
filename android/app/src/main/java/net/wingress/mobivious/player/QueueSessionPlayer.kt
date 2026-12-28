@@ -64,6 +64,12 @@ internal class QueueSessionPlayer(player: Player, private val queue: QueueCoordi
     }
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         queue.playIntent(playWhenReady)
+        // Buffered frames can outlive a sliding manifest. Resume at the safe live position
+        // only after the paused frame has actually fallen out of the window.
+        if (playWhenReady && !player.playWhenReady && player.isCurrentMediaItemLive &&
+            player.currentPosition < 0 && player.isCommandAvailable(Player.COMMAND_SEEK_TO_DEFAULT_POSITION)) {
+            player.seekToDefaultPosition()
+        }
         val bound = snapshot().current?.linkPlayback
         if (playWhenReady && snapshot().current?.clip != null && player.playbackState == Player.STATE_ENDED) player.seekTo(0)
         if (playWhenReady && bound?.endMs != null && player.currentPosition >= bound.endMs) player.seekTo(bound.startMs ?: 0)

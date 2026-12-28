@@ -51,7 +51,7 @@
       "area": "Build configuration",
       "guide": "docs/DEVELOPMENT.md",
       "description": "App ID/version/SDK, signing/build variants, release/benchmark R8 and resource shrinking, Java target and runtime/test dependencies. Pins MockWebServer for JVM and Android tests.",
-      "sha256": "378f98dd4db02ba8f5b26cc4d6eba43caab332ea7fe9eac3456e3eb618bda836"
+      "sha256": "914558554df7f1339721bfaf34f5f612ad9b143774b5b51ca98a90f1a3b76077"
     },
     "android/app/proguard-rules.pro": {
       "area": "Build configuration",
@@ -339,13 +339,13 @@
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
       "description": "Playback Visibility Smoke declared scenarios; exact cases are enumerated in the test catalog.",
-      "sha256": "ae8933e35a648667ce213fe6c752f300cf5fa3dc37702ea5282e67df4206d064"
+      "sha256": "cea9eb4c2100dbd6eb3a9a42eebb9dae965738ed43c2695c8be28749d399fa57"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/PlayerControlsPresentationTest.kt": {
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
       "description": "Portrait centering, readable chapter text and two-row/full-width seeking layouts, tiny-popup transitions, large text/RTL, fullscreen/landscape compatibility, playback states and 25% dim rendering.",
-      "sha256": "c8a477650ec43ab78b2b4e3a753611ecab7ae339a38cbc7926cf7b3261a6f7a8"
+      "sha256": "f3d0cd1023bb6c4851076e17b453afa69d2b8d0f4efabb51e6955f2821c14938"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/PlayerFeedbackPresentationTest.kt": {
       "area": "Android device tests",
@@ -807,7 +807,7 @@
       "area": "Playback",
       "guide": "docs/PLAYBACK.md",
       "description": "Logical queue media-session timeline, bounded relative seeks, occurrence selection and queue next/previous commands.",
-      "sha256": "8e8bf5cff55cc14b522f508af66625d4e1b5358196fd902d30476b07272f855b"
+      "sha256": "68b4abba1f580a6665955c35d07027845aedce7453eae3a4d7a4bf492cd16797"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/SeekAccumulator.kt": {
       "area": "Playback",
@@ -903,7 +903,7 @@
       "area": "Compose UI",
       "guide": "docs/ARCHITECTURE.md",
       "description": "App-facing StateFlows, navigation snapshots, retained library reloads after deletion, account actions, preference writes and MediaController coordination. Integrates session playback statistics. Saves profile-local playback mode through the existing settings pipeline.",
-      "sha256": "576e3018c09df1a26aca65e9115520e41325667583d14d96b518f0408715348f"
+      "sha256": "72227e0e426b346a1c88864ef3a2c1056f46b4df8d0292e6aa91dfd3d661a573"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/AppWindowLayout.kt": {
       "area": "Compose UI",
@@ -1046,14 +1046,14 @@
     "android/app/src/main/java/net/wingress/mobivious/ui/PlaybackVideoSurface.kt": {
       "area": "Compose UI",
       "guide": "docs/PLAYBACK.md",
-      "description": "Service-backed video texture, picture transforms, screen-awake lifecycle and caption/error backgrounds.",
-      "sha256": "3115e1a72bd15713a65e1000b3667c6cbbdc654234b371e3c51c1602da30b73f"
+      "description": "Service-backed video texture, picture transforms, temporary dimming, screen-awake lifecycle and caption/error backgrounds.",
+      "sha256": "cafd907eb732623e6b6088e1fa1be874024183ccf812c3a3bda1ee7b85371bb6"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/PlayerControlsUi.kt": {
       "area": "Compose UI",
       "guide": "docs/UI.md",
-      "description": "Centered portrait transport with readable header chapters in short pictures, separate time/full-width seeking rows, corner notices and tiny-control popup, fullscreen controls and the shared 25% dim layer.",
-      "sha256": "d3acd281d71b84459685efc862b537823ff7f2808b04d298f09df70c2b373f97"
+      "description": "Centered portrait transport with readable header chapters in short pictures, separate time/full-width seeking rows, corner notices and tiny-control popup, fullscreen controls, live delay and Go Live, and the shared 25% dim layer.",
+      "sha256": "de08f6c0ff5df3b36d92cf0d0b76acfa9b94096effd1f6b183aa962ba4ba15f5"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/PlayerGestures.kt": {
       "area": "Compose UI",
@@ -1071,7 +1071,7 @@
       "area": "Compose UI",
       "guide": "docs/PLAYBACK.md",
       "description": "Player controls, gestures, supported track selection and icon-bearing settings with VR metadata gating and expandable secondary actions. Integrates session playback statistics.",
-      "sha256": "1e8d261ee9222b0b262bebe90809337cdd23b46c36126cfc80949350f9786477"
+      "sha256": "d977b7ca4c5efdc502bbb9b2fad13da990fda88f1ed6c0e06481eb5a6d753a5b"
     },
     "android/app/src/main/java/net/wingress/mobivious/ui/PlaylistUi.kt": {
       "area": "Compose UI",
@@ -1389,7 +1389,7 @@
       "area": "JVM tests",
       "guide": "docs/TESTING.md",
       "description": "Playback Visibility declared scenarios; exact cases are enumerated in the test catalog.",
-      "sha256": "80741d4fa5e38c0116f348a62e50be0fd2fb3b75fb15d6e93ebc979bc98799ea"
+      "sha256": "721e3f1b27fbd5c631ed43709d4920d3a27bf12c447eca1ac3c67f7d93a04d0e"
     },
     "android/app/src/test/java/net/wingress/mobivious/PlayerGesturesTest.kt": {
       "area": "JVM tests",
@@ -1629,7 +1629,7 @@
       "area": "Scripts",
       "guide": "docs/TESTING.md",
       "description": "Threaded local API/media fixture with scenario tracing, Music metadata, verification barriers, large playlists and one-shot video or history failures.",
-      "sha256": "a2103df7960f4d33e575a4aafdaf7c6671dba1648a68e7993d760f342b2ca7f0"
+      "sha256": "29b31c6a707916c029fac730616c241aa7df4de3dad64328f5a64dec89e876ad"
     },
     "scripts/fixture_support.py": {
       "area": "Scripts",
@@ -1706,8 +1706,8 @@
     "android/app/src/main/java/net/wingress/mobivious/ui/ProjectionVideoSurface.kt": {
       "area": "Compose UI",
       "guide": "docs/PLAYBACK.md",
-      "description": "Service decoder surface projected with GLES, native captions, relative device motion and direct lifecycle cleanup.",
-      "sha256": "10c961a622a7a0b9b84e4d4e92034e1e9366c9606d971fe3fd5e861d900570b3"
+      "description": "Service decoder surface projected with GLES, temporary dimming below native captions, relative device motion and direct lifecycle cleanup.",
+      "sha256": "2b4d7a32a5434fc4b4315cb3bbe9db391938e011116459e5c36b4a5c41872069"
     },
     "android/app/src/test/java/net/wingress/mobivious/AnnotationsViewingTest.kt": {
       "area": "JVM tests",
@@ -1719,13 +1719,13 @@
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
       "description": "Decoded 360 directions, annotations, projection/menu metadata, More lifecycle, guest/account defaults and offline/PiP behavior.",
-      "sha256": "c76aa38e1c58d82b548a3bac18298fbe0d11e4cbd6caffe2281ef5106c18d2a1"
+      "sha256": "99b7a7162912f80d820f8b99e8e237c8860bf63fd37b45d0f9e9ddd9b6c4a0af"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/BufferRecoverySmokeTest.kt": {
       "area": "Android device tests",
       "guide": "docs/TESTING.md",
-      "description": "Real failed DASH preparations, automatic/manual recovery, preserved tracks and intent, cancellation, live edge and clip boundaries.",
-      "sha256": "0a9e8729f15537732259795425225c212f3fa246edca580a01d2c177cedc249e"
+      "description": "Real failed DASH preparations, automatic/manual recovery, preserved tracks and intent, cancellation, live edge, short HLS DVR and clip boundaries.",
+      "sha256": "c7bae08ed80bf7b275322c173a4e0ef625e3388bc786494f010fd6f8405bcea3"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/BufferRecovery.kt": {
       "area": "Playback",
@@ -1863,7 +1863,7 @@
       "area": "Scripts",
       "guide": "docs/TESTING.md",
       "description": "Single-use empty video metadata response, recovery/reset and retained HTTP failure fixture contracts.",
-      "sha256": "72d8db3755c741e34c596711a5c40162f79759d53202de591f9b865faa2bb3ef"
+      "sha256": "28d9186f0558c97d7a664524498d5334c392d66cc2e35dde9730dcc1ed8ddd68"
     },
     "android/app/src/main/java/net/wingress/mobivious/data/CloudflareClearance.kt": {
       "area": "Data and domain",
@@ -2031,13 +2031,13 @@
       "area": "Android device tests",
       "guide": "docs/SABR_PROTOCOL.md",
       "description": "Loopback UMP and live DASH fixtures, generated media, alternate audio, captions, renewal, access and playback-state recovery. Includes native playback, unavailable proxy and access response fixtures with request order.",
-      "sha256": "3ef6b5b1a971aa91fa932a17758d8578fef86d43d1111cd8689333731dd22549"
+      "sha256": "69509fed8653ecde48a9e3377a8131bd26329cbfe8ab3c8bd75b8e11ab8b2dd0"
     },
     "android/app/src/androidTest/java/net/wingress/mobivious/SabrPlaybackSmokeTest.kt": {
       "area": "Android device tests",
       "guide": "docs/SABR_PROTOCOL.md",
       "description": "Live and fixture playback, A/V synchronization, renewal, track and caption switching, independent clip preview, live window, history, SponsorBlock, PiP and notification controls. Verifies playback mode order and request counts, terminal access failures, fallback, and mode switching in preview.",
-      "sha256": "7a5a7f085851bab821dfca9057691110c2e18c9b60c9c350b4e67c901f9452e7"
+      "sha256": "170a6baf46bfe8d94fa74c69f5b142e8a93e058412b42c9f02c2d3a29982b8ea"
     },
     "android/app/src/main/java/net/wingress/mobivious/player/sabr/SabrWebm.kt": {
       "area": "Playback",

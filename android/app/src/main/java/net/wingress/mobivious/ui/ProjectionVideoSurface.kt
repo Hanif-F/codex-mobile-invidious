@@ -45,6 +45,7 @@ internal class ProjectionVideoView(context: Context) : FrameLayout(context), Sen
     private var surface: Surface? = null
     var onFailure: () -> Unit = {}
     var onMotion: (Float, Float) -> Unit = { _, _ -> }
+    val shade = android.view.View(context).apply { setBackgroundColor(android.graphics.Color.BLACK) }
     private val subtitles = SubtitleView(context)
     private val listener = object : Player.Listener {
         override fun onCues(cueGroup: CueGroup) { subtitles.setCues(cueGroup.cues) }
@@ -58,6 +59,7 @@ internal class ProjectionVideoView(context: Context) : FrameLayout(context), Sen
         gl.setRenderer(renderer)
         gl.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
         addView(gl, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(shade, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(subtitles, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
     fun configure(player: MediaController?, projection: Projection, view: ViewingState, appearance: CaptionAppearance,
@@ -260,6 +262,7 @@ internal fun ProjectedVideoSurface(playback: PlaybackState, controller: MediaCon
         onDispose { owner.lifecycle.removeObserver(observer); native.lifecycleChanged(Lifecycle.State.DESTROYED) }
     }
     AndroidView(factory = { native }, update = {
+        it.shade.alpha = playback.pictureDim
         it.onFailure = failure; it.onMotion = pan
         it.configure(controller, playback.projection, view, appearance,
             motionAllowed && view.motion, playback.keepVideoScreenOn(true))

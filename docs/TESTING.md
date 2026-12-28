@@ -59,6 +59,21 @@ Production timeouts and real-dispatcher concurrency cases remain unchanged.
 Measured timings and runner acceptance are recorded in
 [the verification report](../VERIFICATION.md#testing-workflow-optimization--21-october-2026).
 
+## Live controls and temporary darkening
+
+`PlaybackVisibilityTest` covers live timing, unavailable windows, scrub targets
+and picture dimming. Run `BufferRecoverySmokeTest` for the 12-second HLS
+window, paused Go Live and expired positions. The fixture combines HLS stream
+selection with `recoveryLive` to slide three four-second fragments.
+`SabrPlaybackSmokeTest#loopbackLiveDashRefreshAndDefaultSeek` checks pause,
+resume and Go Live against a rolling DASH manifest without public access.
+
+`PlaybackVisibilitySmokeTest#darkeningFollowsPictureAcrossRefreshAndClearsOnNewOccurrence`
+covers the slider, Reset, audio-only mode and replaying the same video.
+Inspect `darken-*.png`, `dvr-*.png` and `360-darkened-captions.png` under
+`/data/local/tmp/mobivious-ui/` on the device after the corresponding visibility,
+live and equirectangular checks.
+
 ## Video zoom
 
 `VideoGeometryTest` checks focal zoom, viewport changes, limits and pan bounds.

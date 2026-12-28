@@ -64,6 +64,8 @@ internal fun PlaybackVideoSurface(
         },
         update = {
             it.videoSurfaceView?.apply {
+                // The TextureView sits on the black player background, below native captions.
+                alpha = 1f - playback.pictureDim
                 scaleX = scale
                 scaleY = scale
                 translationX = translation.x
